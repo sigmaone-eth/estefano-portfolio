@@ -6,3 +6,6 @@ Thumbs.db
 .vscode/
 .idea/
 node_modules/
+
+# Delegation workspace: specs, worker logs, cost ledger (kept local, never published)
+tasks/
