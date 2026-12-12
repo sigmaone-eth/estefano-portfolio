@@ -73,14 +73,20 @@
     var cv = document.querySelector('.grid-canvas');
     if (!cv) return;
     var ctx = cv.getContext('2d'), size = 56, w = 0, h = 0, active = {}, looping = false;
+    var portrait = document.querySelector('.face-panel'), gridTop = 0;
+    function alignGrid() {
+      gridTop = (portrait.getBoundingClientRect().top + window.scrollY) % size;
+      active = {};
+      draw();
+    }
     function draw() {
-      var sy = window.scrollY;
+      var sy = window.scrollY - gridTop;
       ctx.clearRect(0, 0, w, h);
       ctx.strokeStyle = 'rgba(242,239,233,.05)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (var x = 0; x <= w; x += size) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, h); }
-      for (var y = -(sy % size); y <= h; y += size) { ctx.moveTo(0, y + .5); ctx.lineTo(w, y + .5); }
+      for (var y = -((sy % size + size) % size); y <= h; y += size) { ctx.moveTo(0, y + .5); ctx.lineTo(w, y + .5); }
       ctx.stroke();
       for (var key in active) {
         var p = key.split(','), cx = +p[0] * size, cy = +p[1] * size - sy, a = active[key];
@@ -101,13 +107,14 @@
       looping = any;
       if (any) requestAnimationFrame(loop);
     }
-    function resize() { w = window.innerWidth; h = window.innerHeight; cv.width = w; cv.height = h; draw(); }
+    function resize() { w = window.innerWidth; h = window.innerHeight; cv.width = w; cv.height = h; alignGrid(); }
     resize();
+    new ResizeObserver(alignGrid).observe(document.querySelector('.hero-copy'));
     window.addEventListener('resize', resize);
     window.addEventListener('scroll', function () { if (!looping) draw(); }, { passive: true });
     if (canHover) {
       window.addEventListener('mousemove', function (e) {
-        var c = Math.floor(e.clientX / size), r = Math.floor((e.clientY + window.scrollY) / size);
+        var c = Math.floor(e.clientX / size), r = Math.floor((e.clientY + window.scrollY - gridTop) / size);
         for (var dc = -1; dc <= 1; dc++) for (var dr = -1; dr <= 1; dr++) {
           var k = (c + dc) + ',' + (r + dr);
           active[k] = Math.max(active[k] || 0, dc === 0 && dr === 0 ? 1 : 0.3);
@@ -522,14 +529,20 @@
       }
       b.appendChild(code);
       b.appendChild(cardMedia);
-      b.addEventListener('mouseenter', function () { if (canHover && !drag && openIdx == null) { hovering = true; setHover(i); } });
+      // A moving card passing under a stationary cursor must not pause the ring.
+      b.addEventListener('pointermove', function (event) {
+        if (!canHover || event.pointerType === 'touch' || drag || openIdx != null) return;
+        setHover(i);
+        pauseDrift();
+      });
+      b.addEventListener('pointerleave', function () { if (hover === i) setHover(null); });
       b.addEventListener('focus', function () { if (b.matches(':focus-visible')) centre(i); });
       b.addEventListener('click', function (event) { if (event.detail === 0 || moved <= 6) open(i); });
       stage.appendChild(b);
       return b;
     });
 
-    var pos = 0, target = 0, drag = null, moved = 0, hovering = false, touched = false, hover = null, active = -1, openIdx = null, visible = true, raf = null;
+    var pos = 0, target = 0, drag = null, moved = 0, paused = false, hover = null, active = -1, openIdx = null, visible = true, raf = null;
     var narrow = matchMedia('(max-width: 760px)');
     function geom() {
       return narrow.matches ? { R: 760, step: 15 } : { R: 1060, step: 14 };
@@ -563,13 +576,25 @@
         c.style.zIndex = String(100 - Math.round(far * 10));
       });
     }
-    // Ease toward the target; a slow idle drift keeps the ring moving until someone touches it.
+    // Let manual navigation settle, then resume without requiring another gesture.
+    var resumeTimer;
+    function pauseDrift() {
+      paused = true;
+      clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(function () {
+        paused = false;
+        hover = null;
+        kick();
+      }, 2500);
+    }
+    stage.addEventListener('focusout', kick);
     var previousFrame;
     function tick(now) {
       var frames = previousFrame ? Math.min(3, (now - previousFrame) * 0.06) : 1;
       previousFrame = now;
       raf = null;
-      var drift = N > 2 && !reduce && !touched && !hovering && openIdx == null && visible;
+      var drift = N > 2 && !reduce && !paused && !drag && openIdx == null && visible && !document.hidden &&
+        !stage.querySelector('.card:focus-visible');
       if (!drag) {
         if (drift) target += 0.0018 * frames;
         pos += (target - pos) * (reduce ? 1 : 1 - Math.pow(0.88, frames));
@@ -585,7 +610,7 @@
     function centre(i) {
       var base = Math.round(target);
       target = base + (((i - base) % N + N + N / 2) % N - N / 2);
-      touched = true;
+      pauseDrift();
       kick();
     }
 
@@ -603,7 +628,7 @@
       clearTimeout(wheelSnap);
       drag = { id: e.pointerId, x: e.clientX, start: pos, lastX: e.clientX, lastT: performance.now(), vel: 0 };
       moved = 0;
-      touched = true;
+      pauseDrift();
       stage.classList.add('dragging');
     });
     stage.addEventListener('pointermove', function (e) {
@@ -624,13 +649,13 @@
       var speed = performance.now() - drag.lastT < 85 ? drag.vel : 0;
       target = Math.round(target - clamp(speed * 160, -2, 2));
       drag = null;
+      pauseDrift();
       stage.classList.remove('dragging');
       kick();
     }
     stage.addEventListener('pointerup', endDrag);
     stage.addEventListener('pointercancel', endDrag);
     stage.addEventListener('pointerleave', function () {
-      hovering = false;
       hover = null;
       endDrag();
       refreshActive();
@@ -642,13 +667,14 @@
       e.preventDefault();
       hover = null;
       target += e.deltaX / spacing();
-      touched = true;
+      pauseDrift();
       clearTimeout(wheelSnap);
       wheelSnap = setTimeout(function () { target = Math.round(target); kick(); }, 140);
       kick();
     }, { passive: false });
-    document.querySelector('.car-prev').addEventListener('click', function () { target = Math.round(target) - 1; touched = true; kick(); });
-    document.querySelector('.car-next').addEventListener('click', function () { target = Math.round(target) + 1; touched = true; kick(); });
+    document.querySelector('.car-prev').addEventListener('click', function () { target = Math.round(target) - 1; pauseDrift(); kick(); });
+    document.querySelector('.car-next').addEventListener('click', function () { target = Math.round(target) + 1; pauseDrift(); kick(); });
+    document.addEventListener('visibilitychange', kick);
     new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; if (visible) kick(); }).observe(stage);
     if (!canHover) document.querySelector('.readout-hint').textContent = 'Swipe · tap to open';
     window.addEventListener('resize', layout);
@@ -685,7 +711,7 @@
     function open(i) {
       var from = rectOf(i);
       openIdx = i;
-      touched = true;
+      pauseDrift();
       fill(i, false);
       sheet.hidden = false;
       page.inert = true;
@@ -713,6 +739,7 @@
       if (lenis) lenis.start();
       document.documentElement.style.overflow = '';
       cards[i].focus({ preventScroll: true });
+      pauseDrift();
       kick();
     }
     function close() {
