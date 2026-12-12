@@ -21,7 +21,13 @@ aside,form,form div,label{min-width:0}
 .frame>*{display:block;width:100%;height:100%;object-fit:cover}
 .pair label{flex:1}
 #thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:20px;margin:22px 0}
-figure{margin:0}figure img{width:100%;aspect-ratio:3/4;object-fit:cover}
+figure{margin:0;position:relative}
+.toggle{width:100%;margin:4px 0 8px}
+.is-hidden img{opacity:.42}
+.is-hidden .toggle{border-color:#ff9569;color:#ff9569}
+.is-hidden span{position:absolute;top:8px;left:8px;background:#111110;color:#fff;padding:4px 9px;border-radius:4px;font-size:13px}
+figure button:disabled{opacity:.4;cursor:default}
+figure img{width:100%;aspect-ratio:3/4;object-fit:cover}
 figure div{gap:4px;justify-content:space-between}figure button{padding:10px;font-size:14px}
 article{padding:20px 0;border-top:1px solid #393938;overflow-wrap:anywhere}article p{white-space:pre-wrap}article button{margin:8px}
 #trail p,article p{max-width:68ch}#photos{max-width:400px}

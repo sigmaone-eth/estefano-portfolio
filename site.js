@@ -1,10 +1,10 @@
 (() => {
   const origin = 'https://estefano-portfolio-api.estefanogomez23.workers.dev';
   const local = ['localhost','127.0.0.1'].includes(location.hostname);
-  window.defaultTrail = ['01','09','02','03','04','05','06','07','08'].map(n=>'assets/work/'+n+'.jpg');
-  const fallback = { pieces: window.portfolioPieces, trail: window.defaultTrail };
+  const defaultTrail = ['01','09','02','03','04','05','06','07','08'].map(n=>'assets/work/'+n+'.jpg');
+  const fallback = { pieces: window.portfolioPieces, trail: [] };
   const url = path => path?.startsWith('/media/') ? origin + path : path;
-  window.siteContent = local && !location.search.includes('live') ? Promise.resolve(fallback) :
+  window.siteContent = local && !location.search.includes('live') ? Promise.resolve({...fallback,trail:defaultTrail}) :
     fetch(origin+'/site', {signal:AbortSignal.timeout?.(4500)})
       .then(r=>r.json()).then(data=>({
         pieces:data.pieces.map(p=>({...p,img:url(p.img),video:url(p.video)})),

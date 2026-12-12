@@ -8,7 +8,7 @@ const mediaPath = /^\/media\/[0-9a-f-]{36}\.(jpg|mp4)$/;
 const original = /^assets\/work\/(0[1-9]|10)\.jpg$/;
 function validSite({pieces, trail}) {
   const image = value => typeof value === 'string' && (original.test(value) || (mediaPath.test(value) && value.endsWith('.jpg')));
-  return Array.isArray(trail) && trail.length <= 30 && trail.every(image)
+  return Array.isArray(trail) && trail.length <= 30 && trail.every(item => image(item?.url) && typeof item.hidden === 'boolean')
     && Array.isArray(pieces) && pieces.length >= 3 && pieces.length <= 60
     && pieces.every(p => image(p.img) && (!p.video || (mediaPath.test(p.video) && p.video.endsWith('.mp4')))
       && typeof p.title === 'string' && p.title.trim() && p.title.length <= 80
@@ -41,10 +41,15 @@ export default {
       response.headers.set('Cache-Control','no-store');
       return response;
     }
-    if (method === 'GET' && path === '/site') {
-      const row = await sql('SELECT revision, content FROM site WHERE id=1').first();
-      return json({revision:row.revision,...JSON.parse(row.content)});
+    async function catalog(privateView) {
+      const {revision,content} = await sql('SELECT revision, content FROM site WHERE id=1').first();
+      const data = JSON.parse(content);
+      // Original rows stored plain URLs. Upgrade them only when the editor next saves.
+      const items = data.trail.map(item => typeof item === 'string' ? {url:item,hidden:false} : item);
+      const trail = privateView ? items : items.filter(item => !item.hidden).map(item => item.url);
+      return json({revision,pieces:data.pieces,trail});
     }
+    if (method === 'GET' && path === '/site') return catalog(false);
     if (method === 'GET' && mediaPath.test(path)) {
       const bytes = await env.MEDIA.get(path,'arrayBuffer');
       if (!bytes) return fail('Missing media',404);
@@ -95,6 +100,7 @@ export default {
     const key = /(?:^|; )__Host-portfolio=([^;]+)/.exec(req.headers.get('cookie')||'')?.[1];
     const hash = key && await digest(key+env.ADMIN_PASSWORD);
     if (!hash || !await sql('SELECT 1 FROM sessions WHERE hash=? AND expires>?',hash,now).first()) return fail('Sign in again.',401);
+    if (path === '/studio' && method === 'GET') return catalog(true);
     if (path === '/logout' && method === 'POST') {
       await sql('DELETE FROM sessions WHERE hash=?',hash).run();
       headers.set('Set-Cookie','__Host-portfolio=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0');
@@ -106,6 +112,7 @@ export default {
       return json({ok:true});
     }
     if (path === '/site' && method === 'POST') {
+      if (Array.isArray(body.trail) && body.trail.some(item=>typeof item === 'string')) return fail('Reload the editor before publishing.',409);
       if (!validSite(body)) return fail('Check the project fields and Instagram URL.');
       const updated = await sql('UPDATE site SET content=?, revision=revision+1 WHERE id=1 AND revision=? RETURNING revision',JSON.stringify({pieces:body.pieces,trail:body.trail}),body.revision).first();
       return updated ? json(updated) : fail('The collection has changed. Reload before saving.',409);

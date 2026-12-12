@@ -22,8 +22,8 @@
 <label>Position<select name="position"></select></label>
 <button class="primary">Publish piece</button></div></form>
 </section>
-<section id="trail" hidden><h1>Portrait trail</h1><p>These images follow the cursor over the portrait and appear on tap. Use the arrows to change the order. Removing an image takes it out of the trail. Uploaded files are public.</p>
+<section id="trail" hidden><h1>Portrait trail</h1><p>Hide an image to keep it here for later. Restore brings it back in the same position. Select Publish trail to make changes live. Direct file links remain public.</p>
 <label>Add photos<input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
-<div id="thumbs"></div><button class="primary" id="publish">Publish trail</button></section>
+<strong id="trail-count" aria-live="polite"></strong><div id="thumbs"></div><button class="primary" id="publish">Publish trail</button></section>
 <section id="inbox" hidden><div class="bar"><h1>Inquiries</h1><button id="archived">Show archived</button><button id="refresh">Refresh</button></div><div id="requests"></div></section>
 </main></body></html>

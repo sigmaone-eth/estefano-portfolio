@@ -5,7 +5,7 @@ GitHub Pages serves the [portfolio](https://sigmaone-eth.github.io/estefano-port
 ## Live changes
 
 - **Work** lets you add a piece, replace its video or edit the title, description, date, format, order and Instagram link. Publish a silent web-ready H.264 MP4 up to 20 MB. The browser captures the first frame. Cards crop to 3:4 and the full-screen view fits the whole video. A muted player does not strip an audio track from a hosted upload.
-- **Portrait trail** accepts JPEG, PNG and WebP images. Select several at once, move them with the arrows, then publish. An empty trail disables the floating photos. The main portrait stays in place.
+- **Portrait trail** accepts JPEG, PNG and WebP images. Select several at once, move them with the arrows, then publish. Hide keeps a photo in the editor and Restore returns it to the same spot. Publish trail applies both actions. Hidden photos count toward the 30-image limit. An empty trail disables the floating photos. The main portrait stays in place.
 - **Inquiries** shows project requests. Mark them read, archive, restore or open a reply in your email app. The inbox refreshes every minute while visible. It does not send email notifications.
 - The two publish buttons save independently. Refresh the portfolio to see changes. Media can take time to propagate. Uploaded media is public and removing a reference does not erase the file. Only upload files intended for public access.
 

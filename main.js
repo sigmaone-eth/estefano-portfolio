@@ -16,7 +16,7 @@
     accentRgb: '255, 106, 51'
   };
 
-  var TRAIL = window.defaultTrail;
+  var TRAIL = [];
   window.siteContent.then(function (data) {
     TRAIL = data.trail;
     carousel(data.pieces);

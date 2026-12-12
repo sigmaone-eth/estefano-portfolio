@@ -50,8 +50,8 @@ function tab(name) {
 }
 async function init() {
   const inbox = await api('inbox');
-  site = await api('site');
-  trail = site.trail.slice();
+  site = await api('studio');
+  trail = structuredClone(site.trail);
   $('#login').hidden = true;
   $('main').hidden = $('#logout').hidden = false;
   tab('work');
@@ -159,8 +159,14 @@ $('#editor').onsubmit = e=>{
   },'Publishing piece…');
 };
 function renderTrail() {
-  $('#thumbs').replaceChildren(...trail.map((url,i)=>{
+  const hidden = trail.filter(item=>item.hidden).length;
+  const changed = JSON.stringify(trail) !== JSON.stringify(site.trail);
+  $('#trail-count').textContent = (trail.length-hidden)+' visible / '+hidden+' hidden'+(changed?' ? Unpublished changes':'');
+  if (changed) notice.textContent = '';
+  $('#thumbs').replaceChildren(...trail.map((item,i)=>{
+    const {url} = item;
     const fig = document.createElement('figure');
+    fig.classList.toggle('is-hidden',item.hidden);
     const img = new Image();
     img.src = url.startsWith('blob:') ? url : resolve(url);
     img.alt = 'Trail image '+(i+1);
@@ -174,12 +180,25 @@ function renderTrail() {
     const prev = button('←',()=>move(-1)), next = button('→',()=>move(1));
     prev.disabled = i===0;
     next.disabled = i===trail.length-1;
+    const toggle = button(item.hidden?'Restore':'Hide',()=>{
+      item.hidden = !item.hidden;
+      renderTrail();
+      $('#thumbs').children[i].querySelector('.toggle').focus({preventScroll:true});
+    });
+    toggle.className = 'toggle';
+    toggle.setAttribute('aria-label',toggle.textContent+' image '+(i+1));
     controls.append(prev,next,button('Remove',()=>{
+      if (!confirm('Remove this image from the editor? Choose Hide instead to keep it for later.')) return;
       if (url.startsWith('blob:')) URL.revokeObjectURL(url);
       trail.splice(i,1);
       renderTrail();
     }));
-    fig.append(img,controls);
+    fig.append(img,toggle,controls);
+    if (item.hidden) {
+      const badge = document.createElement('span');
+      badge.textContent = 'Hidden';
+      fig.append(badge);
+    }
     return fig;
   }));
 }
@@ -191,19 +210,20 @@ $('#photos').onchange = ()=>run(async()=>{
     const img = await createImageBitmap(file);
     const blob = await jpeg(img,img.width,img.height,640);
     img.close();
-    trail.push(URL.createObjectURL(blob));
+    trail.push({url:URL.createObjectURL(blob),hidden:false});
     renderTrail();
   }
   notice.textContent = 'Publish the trail to save these photos.';
 });
 $('#publish').onclick = ()=>run(async()=>{
   const saved = [];
-  for (const url of trail) {
-    saved.push(url.startsWith('blob:') ? (await api('upload',await (await fetch(url)).blob())).url : url);
+  for (const {url,hidden} of trail) {
+    const src = url.startsWith('blob:') ? (await api('upload',await (await fetch(url)).blob())).url : url;
+    saved.push({url:src,hidden});
   }
   await publish({trail:saved});
-  trail.filter(u=>u.startsWith('blob:')).forEach(u=>URL.revokeObjectURL(u));
-  trail = saved;
+  for (const {url} of trail) if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+  trail = structuredClone(saved);
   renderTrail();
   notice.textContent = 'Portrait trail published.';
 },'Publishing trail…');
