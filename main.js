@@ -227,12 +227,25 @@
   (function ditherVeil() {
     var cv = document.querySelector('.dither');
     if (!cv) return;
-    var ctx = cv.getContext('2d'), img = new Image();
+    var ctx = cv.getContext('2d'), photo = document.querySelector('.face-photo');
+    var img = document.createElement('canvas');
+    img.width = img.height = 0;
+    function preparePortrait() {
+      if (!photo.naturalWidth) return;
+      img.width = photo.naturalWidth;
+      img.height = photo.naturalHeight;
+      var layer = img.getContext('2d');
+      layer.clip(new Path2D(document.querySelector('#portrait-cutout path').getAttribute('d')));
+      layer.drawImage(photo, 0, 0);
+      var pixel = document.querySelector('.face-pixel');
+      pixel.getContext('2d').drawImage(img, 0, 0, pixel.width, pixel.height);
+      build();
+    }
     var cell = 8, cols = 0, rows = 0, lum, alpha, glyph, heat, rate, live = {}, fitBox;
     var bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
     var fresh, freshLive = {}, spanL, spanR, writers = [], lastTick = 0, lastT = 0, visible = true, running = false;
 
-    // Square frame: fill the width, start 27% down the photo (trims the empty top, keeps the torso).
+    // Fit the source to the code grid, including rounding on fractional cell boundaries.
     function fit(iw, ih, W, H) {
       var k = Math.max(W / iw, H / ih), fw = iw * k, fh = ih * k;
       return { x: (W - fw) / 2, y: -Math.min(fh - H, fh * 0.27), w: fw, h: fh };
@@ -262,8 +275,8 @@
       }
       if (hv > 0) {
         ctx.globalAlpha = Math.min(1, hv * 1.4);
-        ctx.drawImage(img, (x - fitBox.x) / fitBox.w * img.naturalWidth, (y - fitBox.y) / fitBox.h * img.naturalHeight,
-          cell / fitBox.w * img.naturalWidth, cell / fitBox.h * img.naturalHeight, x, y, cell, cell);
+        ctx.drawImage(img, (x - fitBox.x) / fitBox.w * img.width, (y - fitBox.y) / fitBox.h * img.height,
+          cell / fitBox.w * img.width, cell / fitBox.h * img.height, x, y, cell, cell);
       }
       ctx.globalAlpha = 1;
     }
@@ -297,7 +310,7 @@
     }
     function build() {
       var w = cv.offsetWidth, h = cv.offsetHeight;
-      if (!w || !h || !img.naturalWidth) return;
+      if (!w || !h || !img.width) return;
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
       cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -305,10 +318,10 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       cols = Math.ceil(w / cell); rows = Math.ceil(h / cell);
-      fitBox = fit(img.naturalWidth, img.naturalHeight, w, h);
+      fitBox = fit(img.width, img.height, w, h);
       var off = document.createElement('canvas');
       off.width = cols; off.height = rows;
-      var octx = off.getContext('2d'), g = fit(img.naturalWidth, img.naturalHeight, cols, rows);
+      var octx = off.getContext('2d'), g = fit(img.width, img.height, cols, rows);
       octx.drawImage(img, g.x, g.y, g.w, g.h);
       var n = cols * rows, d = octx.getImageData(0, 0, cols, rows).data;
       lum = new Float32Array(n); alpha = new Float32Array(n); glyph = new Array(n);
@@ -390,8 +403,8 @@
     }
     cv.addEventListener('pointermove', burn);
     if (!canHover) document.querySelector('.dither-hint').textContent = 'Drag across to burn through to the photo';
-    img.onload = build;
-    img.src = 'assets/img/portrait.webp';
+    if (photo.complete) preparePortrait();
+    else photo.addEventListener('load', preparePortrait, { once: true });
     new ResizeObserver(build).observe(cv);
     document.addEventListener('portfolio:resume', start);
     new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; lastT = 0; start(); }).observe(cv);

@@ -61,7 +61,7 @@ button { font: inherit; }
 
 /* Hero */
 .hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); align-items: center; gap: clamp(32px, 4vw, 64px); padding: clamp(20px, min(5vw, 5vh), 72px) var(--gutter) clamp(48px, 6vw, 88px); padding-top: clamp(20px, min(5vw, 5svh), 72px); }
-.hero-copy { display: flex; flex-direction: column; gap: clamp(18px, min(4vw, 3.5vh), 56px); gap: clamp(18px, min(4vw, 3.5svh), 56px); padding-bottom: 8px; }
+.hero-copy { --bio-increase: 2pt; display: flex; flex-direction: column; gap: clamp(18px, min(4vw, 3.5vh), 56px); gap: clamp(18px, min(4vw, 3.5svh), 56px); padding-bottom: 8px; }
 
 @media (min-width: 1060px) {
   .hero { grid-template-columns: 1fr 1.18fr; }
@@ -71,10 +71,10 @@ button { font: inherit; }
   .face-panel { justify-self: center; width: min(100%, 720px); }
 }
 /* Keep the two layers and the reveal target aligned with the pixel crop. */
-.face-photo, .face-pixel { position: absolute; left: 22%; bottom: 0; width: 56%; height: auto; aspect-ratio: 640 / 1132; }
-.face-frame, .face-link { position: absolute; left: 35.33%; top: 32.65%; width: 29.34%; aspect-ratio: 1; }
-.face-photo { filter: grayscale(1) contrast(1.15) brightness(1.05); mix-blend-mode: multiply; }
-.face-pixel { image-rendering: pixelated; clip-path: inset(32% 23.8% 38.4% 23.8%); z-index: 2; opacity: 0; transition: opacity 150ms ease; }
+.face-photo, .face-pixel { position: absolute; left: 5%; bottom: 0; width: 90%; height: auto; aspect-ratio: 1; }
+.face-frame, .face-link { position: absolute; left: 32%; top: 26.2%; width: 36%; aspect-ratio: 1; }
+.face-photo { clip-path: url(#portrait-cutout); filter: grayscale(1) contrast(1.15) brightness(1.05); mix-blend-mode: multiply; }
+.face-pixel { image-rendering: pixelated; clip-path: inset(18% 30% 42%); z-index: 2; opacity: 0; transition: opacity 150ms ease; }
 .face-frame { border: 3px solid var(--on-accent); z-index: 3; pointer-events: none; opacity: 0; transform: rotate(-1deg) scale(.92); transition: opacity 160ms ease, transform 240ms var(--ease-out); }
 .face-link { z-index: 5; text-decoration: none; opacity: 0; pointer-events: none; transition: opacity 150ms ease; }
 .face-link span { position: absolute; left: 62%; top: 88%; padding: 10px 13px; background: var(--on-accent); color: var(--accent); font-family: var(--mono); font-size: 12px; white-space: nowrap; transform: rotate(2deg); }
@@ -110,7 +110,7 @@ button { font: inherit; }
 .dither-box { width: min(100%, 590px); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: clamp(20px, 3vw, 40px); background: var(--surface); border-radius: 4px; overflow: hidden; }
 .dither { display: block; width: 100%; max-width: 480px; aspect-ratio: 1 / 1; cursor: crosshair; touch-action: pan-y; }
 .lead { margin: 0; font-size: clamp(38px, min(4.45vw, 7.6svh), 80px); letter-spacing: -.055em; line-height: .99; max-width: 16ch; text-wrap: balance; }
-.body { margin: 0; max-width: 55ch; font-size: clamp(16px, 1.33vw, 22px); line-height: 1.4; letter-spacing: -.02em; color: #d0cec9; }
+.body { margin: 0; max-width: 55ch; font-size: calc(clamp(16px, 1.33vw, 22px) + var(--bio-increase, 0pt)); line-height: 1.4; letter-spacing: -.02em; color: #d0cec9; }
 
 /* Work header with crosshair */
 .work { padding: clamp(40px, 5vw, 72px) var(--gutter) clamp(80px, 9vw, 130px); border-top: 1px solid var(--line); }

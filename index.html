@@ -39,8 +39,14 @@
     </div>
 
     <div class="face-panel">
-      <img class="face-photo" src="assets/img/portrait.webp" alt="Portrait of Estéfano Gómez" width="640" height="1132">
-      <img class="face-pixel" src="assets/img/portrait-pixel.png" alt="" aria-hidden="true">
+      <!-- Original 1254px square portrait. Both canvas effects share this outline. -->
+      <svg width="0" height="0" aria-hidden="true" focusable="false">
+        <defs><clipPath id="portrait-cutout" clipPathUnits="objectBoundingBox">
+          <path transform="scale(0.00079744817)" d="M129 1254 L134 1174 L123 1164 L148 1026 C156 930 181 838 269 790 L516 674 L533 651 Q503 610 491 541 Q480 514 476 486 C460 437 474 434 487 442 L480 392 C464 277 567 241 623 240 C698 241 779 283 773 382 L771 440 C801 417 801 459 784 493 Q778 529 766 539 Q755 602 739 634 L742 652 L763 673 L1008 797 C1077 848 1099 937 1103 1001 L1136 1166 L1125 1176 L1130 1254 Z"/>
+        </clipPath></defs>
+      </svg>
+      <img class="face-photo" src="assets/img/portrait-mono.png" alt="Portrait of Estéfano Gómez" width="1254" height="1254">
+      <canvas class="face-pixel" width="58" height="58" aria-hidden="true"></canvas>
       <span class="face-frame" aria-hidden="true"></span>
       <a class="face-link" href="https://www.instagram.com/fan.midi/" target="_blank" rel="noreferrer" aria-label="Estéfano Gómez on Instagram"><span>@fan.midi ↗</span></a>
       <div class="trail" aria-hidden="true"></div>
