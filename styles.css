@@ -66,21 +66,17 @@ button { font: inherit; }
 /* The 81px header plus 31px lands on the second 56px grid line. */
 @media (min-width: 1024px) {
   .hero { padding-top: 31px; }
-  /* Shift one grid cell. Reserve the original row height if the square needs to shrink. */
+  /* Move the whole square by one grid cell, limited by the space to the right. */
   .face-panel {
-    --panel-size: min(100%, 720px, max(360px, 100svh - 140px));
-    --clearance: max(0px, var(--panel-size) + 56px + 18px - 100% - var(--gutter));
     align-self: start;
-    margin-left: 56px;
-    max-width: calc(var(--panel-size) - var(--clearance));
-    margin-bottom: var(--clearance);
+    left: clamp(0px, 100% + var(--gutter) - var(--panel-size), 56px);
   }
 }
 .hero-copy .cta-row { margin-top: -8px; }
 @media (min-width: 1060px) {
   .hero { grid-template-columns: 1fr 1.18fr; }
 }
-.face-panel { position: relative; justify-self: start; width: min(100%, 720px, max(360px, 100svh - 140px)); aspect-ratio: 1; background: var(--hero); overflow: hidden; border-radius: 4px; cursor: crosshair; }
+.face-panel { --panel-size: min(100%, 720px, max(360px, 100svh - 140px)); position: relative; justify-self: start; width: var(--panel-size); aspect-ratio: 1; background: var(--hero); overflow: hidden; border-radius: 4px; cursor: crosshair; }
 @media (max-width: 1023px) {
   .hero { row-gap: 24px; }
   .hero-copy .cta-row { margin-top: -4px; }
