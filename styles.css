@@ -107,8 +107,8 @@ button { font: inherit; }
 .body { margin: 0; max-width: 55ch; font-size: calc(clamp(16px, 1.33vw, 22px) + var(--bio-increase, 0pt)); line-height: 1.4; letter-spacing: -.02em; color: #d0cec9; }
 
 /* Work header with crosshair */
-.work { padding: clamp(40px, 5vw, 72px) var(--gutter) clamp(80px, 9vw, 130px); border-top: 1px solid var(--line); }
-.work-head { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 32px; padding: 20px 0 12px; margin-bottom: 0; }
+.work { padding: clamp(20px, 2.5vw, 36px) var(--gutter) clamp(80px, 9vw, 130px); border-top: 1px solid var(--line); }
+.work-head { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 32px; padding: 10px 0 12px; margin-bottom: 0; }
 .work-head.crosshair-on { cursor: none; }
 .work-head-title { display: flex; flex-direction: column; gap: 18px; }
 #work-title { margin: 0; font-weight: 700; font-size: clamp(50px, 9vw, 164px); line-height: .9; letter-spacing: -.055em; }
