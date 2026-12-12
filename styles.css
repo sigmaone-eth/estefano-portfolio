@@ -99,12 +99,6 @@ button { font: inherit; }
   .touch-only { display: inline-block; }
 }
 
-/* Ticker */
-.ticker { background: var(--accent); color: var(--on-accent); overflow: hidden; padding: 14px 0; white-space: nowrap; }
-.ticker-track { display: inline-flex; gap: 32px; font-weight: 700; font-size: 22px; text-transform: uppercase; letter-spacing: .01em; will-change: transform; animation: ticker 36s linear infinite; }
-.ticker-track.gsap { animation: none; }
-@keyframes ticker { to { transform: translateX(-50%); } }
-
 /* Portrait */
 .portrait { display: grid; justify-items: center; border-top: 1px solid var(--line); padding: 56px var(--gutter); }
 .dither-box { width: min(100%, 590px); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: clamp(20px, 3vw, 40px); background: var(--surface); border-radius: 4px; overflow: hidden; }
@@ -170,7 +164,7 @@ button { font: inherit; }
 .sheet-nav-title { min-width: 160px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-weight: 700; font-size: 18px; text-transform: uppercase; }
 
 /* Footer */
-.footer { background: var(--accent); color: var(--on-accent); padding: clamp(72px, 8vw, 110px) var(--gutter) 32px; }
+.footer { background: var(--accent); color: var(--on-accent); padding: clamp(36px, 4vw, 55px) var(--gutter) 16px; }
 .footer .mono-meta, .footer .mono-small { color: var(--on-accent); }
 .footer-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 28px; padding-top: 22px; border-top: 2px solid var(--on-accent); }
 .footer-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 24px 40px; flex: 1 1 560px; max-width: 1000px; }
@@ -182,7 +176,6 @@ button { font: inherit; }
 .credits ol { margin: 8px 0 0; padding-left: 20px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ticker-track { animation: none; }
   .face-frame { transform: rotate(1deg); }
   .trail { display: none; }
 }
@@ -195,7 +188,6 @@ button { font: inherit; }
 .sheet-media video { background: #080808; }
 .sheet-desc { overflow-wrap: anywhere; }
 .readout-controls { flex-wrap: wrap; }
-.ticker-track { padding-right: 32px; }
 @media (max-width: 560px) {
   .site-header { gap: 0 16px; padding-block: 8px; }
   .status { display: none; }
@@ -214,7 +206,7 @@ button { font: inherit; }
 }
 .carousel { margin-top: -36px; }
 .work-head { z-index: 1; }
-.booking { display: grid; grid-template-columns: .95fr 1fr; gap: 6vw; margin-bottom: clamp(54px, 8vw, 126px); }
+.booking { display: grid; grid-template-columns: .95fr 1fr; gap: 6vw; margin-bottom: clamp(27px, 4vw, 63px); }
 .booking h2 { margin: 0; font-size: clamp(54px, 7.3vw, 142px); line-height: .94; letter-spacing: -.055em; max-width: 10ch; }
 .booking p { font-size: clamp(20px, 2vw, 32px); letter-spacing: -.04em; }
 #inquiry { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 22px; }

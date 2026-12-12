@@ -2,7 +2,6 @@
   'use strict';
 
   var gsap = window.gsap;
-  var ScrollTrigger = window.ScrollTrigger;
   var Lenis = window.Lenis;
   var canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -32,13 +31,11 @@
 
   /* ---------------------------------------------------------------- Lenis + GSAP */
   var lenis = null;
-  if (gsap && ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
   if (!reduce && Lenis) {
     lenis = new Lenis({ lerp: 0.1, smoothWheel: true, autoRaf: !gsap });
     if (gsap) {
       gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
       gsap.ticker.lagSmoothing(0);
-      if (ScrollTrigger) lenis.on('scroll', ScrollTrigger.update);
     }
     // In-page links: Lenis's own `anchors` option smooth-scrolls but doesn't cancel the browser's
     // instant hash jump, so the two fight and the first click glitches. Cancel the jump, then scroll.
@@ -57,30 +54,6 @@
       if (history.replaceState) history.replaceState(null, '', hash);
     });
   }
-
-  /* ---------------------------------------------------------------- Ticker (scroll velocity) */
-  (function ticker() {
-    var track = document.querySelector('.ticker-track');
-    if (!track || !gsap || !ScrollTrigger || reduce) return;
-    track.classList.add('gsap');
-    var loop = gsap.to(track, { xPercent: -50, repeat: -1, duration: 36, ease: 'none' });
-    var skewTo = gsap.quickTo(track, 'skewX', { duration: 0.4, ease: 'power3.out' });
-    var settle;
-    ScrollTrigger.create({
-      start: 0,
-      end: 'max',
-      onUpdate: function (st) {
-        var v = st.getVelocity(), dir = v < 0 ? -1 : 1;
-        gsap.to(loop, { timeScale: dir * (1 + Math.min(Math.abs(v) / 400, 5)), duration: 0.2, overwrite: true });
-        skewTo(clamp(-v / 300, -6, 6));
-        clearTimeout(settle);
-        settle = setTimeout(function () {
-          skewTo(0);
-          gsap.to(loop, { timeScale: dir, duration: 0.8, overwrite: true });
-        }, 120);
-      }
-    });
-  })();
 
   /* ---------------------------------------------------------------- Magnet buttons */
   if (canHover && !reduce && gsap) {
