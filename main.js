@@ -74,8 +74,17 @@
     if (!cv) return;
     var ctx = cv.getContext('2d'), size = 56, w = 0, h = 0, active = {}, looping = false;
     var portrait = document.querySelector('.face-panel'), gridTop = 0;
+    var workButtonRow = document.querySelector('.hero-copy .cta-row');
     function alignGrid() {
-      gridTop = (portrait.getBoundingClientRect().top + window.scrollY) % size;
+      var portraitTop = portrait.getBoundingClientRect().top;
+      gridTop = (portraitTop + window.scrollY) % size;
+      // Align the resting button without moving the bio or its magnetic hover target.
+      workButtonRow.style.transform = '';
+      if (window.matchMedia('(min-width: 1024px)').matches) {
+        var bottom = workButtonRow.getBoundingClientRect().bottom - portraitTop;
+        var shift = Math.ceil(bottom / size) * size - bottom;
+        workButtonRow.style.transform = 'translateY(' + shift + 'px)';
+      }
       active = {};
       draw();
     }
