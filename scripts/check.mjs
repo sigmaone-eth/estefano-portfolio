@@ -60,8 +60,9 @@ for (const ch of cssCode) {
 if (depth !== 0) problems.push(`styles.css has unbalanced braces (${depth > 0 ? "missing }" : "extra }"})`);
 
 // 5. The page still loads its own files.
+const pageFiles = new Set([...html.matchAll(/\b(?:src|href)="([^"?#]+)(?:[?#][^"]*)?"/g)].map(m => m[1]));
 for (const f of ["styles.css", "pieces.js", "loops.js", "site.js", "main.js"])
-  if (!html.includes(`"${f}"`)) problems.push(`index.html no longer references ${f}`);
+  if (!pageFiles.has(f)) problems.push(`index.html no longer references ${f}`);
 
 if (problems.length) {
   console.error(`check: ${problems.length} problem(s)\n- ` + problems.join("\n- "));
