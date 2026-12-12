@@ -10,7 +10,7 @@ function validSite({pieces, trail}) {
   const image = value => typeof value === 'string' && (original.test(value) || (mediaPath.test(value) && value.endsWith('.jpg')));
   return Array.isArray(trail) && trail.length <= 30 && trail.every(item => image(item?.url) && typeof item.hidden === 'boolean')
     && Array.isArray(pieces) && pieces.length >= 3 && pieces.length <= 60
-    && pieces.every(p => image(p.img) && (!p.video || (mediaPath.test(p.video) && p.video.endsWith('.mp4')))
+    && pieces.every(p => (p.hidden === undefined || typeof p.hidden === 'boolean') && image(p.img) && (!p.video || (mediaPath.test(p.video) && p.video.endsWith('.mp4')))
       && typeof p.title === 'string' && p.title.trim() && p.title.length <= 80
       && typeof p.kind === 'string' && p.kind.trim() && p.kind.length <= 32
       && /^\d{4}$/.test(p.year) && (!p.description || typeof p.description === 'string' && p.description.length <= 800)
@@ -47,7 +47,8 @@ export default {
       // Original rows stored plain URLs. Upgrade them only when the editor next saves.
       const items = data.trail.map(item => typeof item === 'string' ? {url:item,hidden:false} : item);
       const trail = privateView ? items : items.filter(item => !item.hidden).map(item => item.url);
-      return json({revision,pieces:data.pieces,trail});
+      const pieces = privateView ? data.pieces : data.pieces.filter(piece=>!piece.hidden);
+      return json({revision,pieces,trail});
     }
     if (method === 'GET' && path === '/site') return catalog(false);
     if (method === 'GET' && mediaPath.test(path)) {

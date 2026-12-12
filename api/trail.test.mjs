@@ -1,10 +1,10 @@
-﻿import {test} from 'node:test';
+import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import worker from './worker.mjs';
 
-test('trail visibility survives edits and reloads without changing the public format', async () => {
+async function fixture(t) {
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
   const env = {ADMIN_PASSWORD:'test',DB:{prepare(query){
@@ -19,6 +19,32 @@ test('trail visibility survives edits and reloads without changing the public fo
   }),env);
   const publicTrail = async()=> (await (await request('/site',null,false)).json()).trail;
   const studio = async()=> (await (await request('/studio')).json());
+  t.after(()=>db.close());
+  return {request,studio,publicTrail};
+}
+
+test('work visibility survives edits and restores original ordering', async t=>{
+  const {request,studio} = await fixture(t);
+  const publicPieces = async()=> (await (await request('/site',null,false)).json()).pieces;
+  const original = await publicPieces();
+  const draft = await studio();
+  draft.pieces[1].hidden = true;
+  assert.equal((await request('/site',draft)).status,200);
+  assert.deepEqual(await publicPieces(),original.filter((_,i)=>i!==1));
+  const saved = await studio();
+  assert.deepEqual(saved.pieces,draft.pieces);
+  saved.pieces[1].title = 'Private draft';
+  saved.pieces.forEach(p=>p.hidden=true);
+  assert.equal((await request('/site',saved)).status,200);
+  assert.deepEqual(await publicPieces(),[]);
+  const restored = await studio();
+  restored.pieces.forEach(p=>p.hidden=false);
+  assert.equal((await request('/site',restored)).status,200);
+  assert.deepEqual(await publicPieces(),original.map((p,i)=>({...p,hidden:false,title:i===1?'Private draft':p.title})));
+});
+
+test('trail visibility survives edits and reloads without changing the public format', async t=>{
+  const {request,studio,publicTrail} = await fixture(t);
   const original = await publicTrail();
   assert.equal((await request('/studio',null,false)).status,401);
   const draft = await studio();
@@ -36,5 +62,4 @@ test('trail visibility survives edits and reloads without changing the public fo
   restored.trail.forEach(item=>item.hidden=false);
   assert.equal((await request('/site',restored)).status,200);
   assert.deepEqual(await publicTrail(),[...original,draft.trail.at(-1).url]);
-  db.close();
 });

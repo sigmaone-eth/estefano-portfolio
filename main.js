@@ -483,7 +483,19 @@
     var N = PIECES.length;
     var readMeta = document.querySelector('.readout-meta'), readTitle = document.querySelector('.readout-title'), readCount = document.querySelector('.readout-count');
     var sheet = document.querySelector('.sheet'), sheetBg = sheet.querySelector('.sheet-bg'), media = sheet.querySelector('.sheet-media'), mediaImg = media.querySelector('img');
-    document.querySelector('.work-head-side .mono-meta').textContent = N + ' pieces';
+    document.querySelector('.work-head-side .mono-meta').textContent = N === 1 ? '1 piece' : N + ' pieces';
+    if (!N) {
+      const empty = document.createElement('p');
+      empty.className = 'body';
+      empty.textContent = 'No work to display right now.';
+      document.querySelector('.carousel').replaceWith(empty);
+      return;
+    }
+    if (N === 1) {
+      document.querySelector('.readout-controls').style.display = 'none';
+      sheet.querySelector('.sheet-nav').style.display = 'none';
+      stage.style.cursor = 'pointer';
+    }
     var loops = new Map();
     var nearby = new Set();
     function syncLoops() {
@@ -571,7 +583,7 @@
       var frames = previousFrame ? Math.min(3, (now - previousFrame) * 0.06) : 1;
       previousFrame = now;
       raf = null;
-      var drift = !reduce && !touched && !hovering && openIdx == null && visible;
+      var drift = N > 2 && !reduce && !touched && !hovering && openIdx == null && visible;
       if (!drag) {
         if (drift) target += 0.0018 * frames;
         pos += (target - pos) * (reduce ? 1 : 1 - Math.pow(0.88, frames));
@@ -592,15 +604,16 @@
     }
 
     stage.addEventListener('keydown', function (event) {
-      if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      if (N < 2 || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
       event.preventDefault();
       hover = null;
       var index = mod(Math.round(target) + (event.key === 'ArrowLeft' ? -1 : 1));
       centre(index);
+      if (N === 2) { pos = target; layout(); }
       cards[index].focus({ preventScroll: true });
     });
     stage.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0 || !e.isPrimary) return;
+      if (N < 2 || e.button !== 0 || !e.isPrimary) return;
       clearTimeout(wheelSnap);
       drag = { id: e.pointerId, x: e.clientX, start: pos, lastX: e.clientX, lastT: performance.now(), vel: 0 };
       moved = 0;
@@ -639,7 +652,7 @@
     });
     var wheelSnap;
     stage.addEventListener('wheel', function (e) {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      if (N < 2 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
       e.preventDefault();
       hover = null;
       target += e.deltaX / spacing();
@@ -741,7 +754,7 @@
       });
     }
     function step(dir) {
-      if (openIdx == null || closing) return;
+      if (N < 2 || openIdx == null || closing) return;
       returnClip(openIdx);
       openIdx = mod(openIdx + dir);
       centre(openIdx);

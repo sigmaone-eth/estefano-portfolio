@@ -104,17 +104,44 @@ function edit(i) {
   fields.position.replaceChildren();
   for (let n=0;n<Math.max(site.pieces.length,i+1);n++) fields.position.add(new Option(n+1,n));
   fields.position.value = i;
+  preview();
+  renderWork();
+}
+function renderWork() {
+  const hidden = site.pieces.filter(p=>p.hidden).length;
+  $('#work-count').textContent = (site.pieces.length-hidden)+' visible / '+hidden+' hidden';
+  const selected = site.pieces[index];
+  $('#visibility').hidden = !selected;
+  $('#toggle-work').textContent = selected?.hidden ? 'Restore to portfolio' : 'Hide from portfolio';
+  $('#editor .primary').textContent = selected?.hidden ? 'Save hidden piece' : 'Publish piece';
   $('#list').replaceChildren(...site.pieces.map((p,j)=>{
-    const item = button(p.title,()=>edit(j));
+    const item = button('',()=>edit(j));
+    const label = document.createElement('span');
+    label.textContent = p.title;
+    if (p.hidden) {
+      const badge = document.createElement('strong');
+      badge.textContent = 'Hidden';
+      label.prepend(badge);
+      item.classList.add('hidden-piece');
+    }
+    item.append(label);
     const img = new Image();
     img.alt = '';
     img.src = resolve(p.img);
     item.prepend(img);
-    item.setAttribute('aria-current',i===j);
+    item.setAttribute('aria-current',index===j);
     return item;
   }));
-  preview();
 }
+// Publish only visibility, leaving any pending form and trail edits intact.
+$('#toggle-work').onclick = ()=>run(async()=>{
+  const pieces = site.pieces.slice();
+  const hidden = !pieces[index].hidden;
+  pieces[index] = {...pieces[index],hidden};
+  await publish({pieces});
+  renderWork();
+  notice.textContent = hidden ? 'Piece hidden from the portfolio.' : 'Piece restored to the portfolio.';
+},'Updating visibility...');
 $('#add').onclick = ()=>edit(site.pieces.length);
 fields.clip.onchange = ()=>preview(fields.clip.files[0]);
 $('#editor').oninput = ()=>{editing=true;notice.textContent='';};
@@ -155,7 +182,7 @@ $('#editor').onsubmit = e=>{
     await publish({pieces});
     editing = false;
     edit(position);
-    notice.textContent = 'Piece published.';
+    notice.textContent = piece.hidden ? 'Saved. This piece is still hidden.' : 'Piece published.';
   },'Publishing piece…');
 };
 function renderTrail() {
