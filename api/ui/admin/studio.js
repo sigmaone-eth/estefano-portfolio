@@ -161,7 +161,7 @@ $('#editor').onsubmit = e=>{
 function renderTrail() {
   const hidden = trail.filter(item=>item.hidden).length;
   const changed = JSON.stringify(trail) !== JSON.stringify(site.trail);
-  $('#trail-count').textContent = (trail.length-hidden)+' visible / '+hidden+' hidden'+(changed?' ? Unpublished changes':'');
+  $('#trail-count').textContent = (trail.length-hidden)+' visible / '+hidden+' hidden'+(changed?' | Unpublished changes':'');
   if (changed) notice.textContent = '';
   $('#thumbs').replaceChildren(...trail.map((item,i)=>{
     const {url} = item;
