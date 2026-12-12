@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Work editor · Estéfano Gómez</title>
+<link rel="stylesheet" href="admin.css">
+<script defer src="pieces.js"></script><script defer src="admin.js"></script>
+</head><body>
+<header><strong>Estéfano Gómez / Work</strong><a href="./#work" target="_blank" rel="noopener">Preview portfolio ↗</a></header>
+<main>
+<aside><h1>Collection</h1><button id="add">＋ New piece</button><nav aria-label="Pieces"></nav></aside>
+<form method="post">
+<fieldset>
+<section>
+<div class="preview"><img alt=""><video muted loop playsinline controls hidden></video></div>
+<label>Video loop<input name="clip" type="file" accept=".mp4,.mov,.webm"></label>
+<small>MP4, MOV or WebM · 150 MB max. Saves a silent loop and a cover from the first frame. The card crops to 3:4. Open it to see the full frame.</small>
+</section>
+<section>
+<label>Title<input name="title" maxlength="80" required></label>
+<div class="pair"><label>Format<input name="kind" maxlength="32" required></label><label>Year<input name="year" pattern="[0-9]{4}" required></label></div>
+<label>About this piece<textarea name="description" rows="5" maxlength="800"></textarea></label>
+<label>Instagram link<input name="href" type="url" placeholder="https://www.instagram.com/…"></label>
+<label>Position<select name="position"></select></label>
+<button class="save">Save locally</button>
+<small>Changes stay on this computer until you publish the site.</small>
+</section>
+</fieldset>
+<p role="status"></p>
+</form>
+</main></body></html>

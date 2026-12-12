@@ -12,7 +12,7 @@ const problems = [];
 
 // 1. JavaScript parses. Compiled in-process (not run), so it also works inside
 //    sandboxes that block child processes, such as Codex's.
-for (const f of ["main.js"]) {
+for (const f of ["main.js", "loops.js", "pieces.js", "site.js", "admin.js", "api/ui/admin/studio.js"]) {
   try {
     new Script(read(f), { filename: f });
   } catch (e) {
@@ -23,11 +23,20 @@ for (const f of ["main.js"]) {
 
 // 2. Every local file the site references exists.
 const html = read("index.html");
-const js = read("main.js");
+const editor = read("admin.html");
+const js = read("main.js") + read("pieces.js");
+const catalog = JSON.parse(read("pieces.js").trim().slice("window.portfolioPieces = ".length, -1));
+if (!catalog.length) problems.push("empty portfolio");
+for (const piece of catalog) {
+  if (!piece.title || !piece.img) problems.push("missing title or cover");
+  for (const asset of [piece.img, piece.video].filter(Boolean)) {
+    if (!existsSync(join(root, asset))) problems.push("missing media: " + asset);
+  }
+}
 const css = read("styles.css");
 const isLocal = p => p && !/^(https?:|mailto:|tel:|data:|#|\/\/)/.test(p) && !p.endsWith("/");
 const refs = new Set([
-  ...[...html.matchAll(/\b(?:src|href)="([^"]+)"/g)].map(m => m[1]),
+  ...[...(html + editor).matchAll(/\b(?:src|href)="([^"]+)"/g)].map(m => m[1]),
   ...[...js.matchAll(/['"`]((?:assets|vendor)\/[^'"`$]+)['"`]/g)].map(m => m[1]),
   ...[...css.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)].map(m => m[1]),
 ]);
@@ -51,7 +60,7 @@ for (const ch of cssCode) {
 if (depth !== 0) problems.push(`styles.css has unbalanced braces (${depth > 0 ? "missing }" : "extra }"})`);
 
 // 5. The page still loads its own files.
-for (const f of ["styles.css", "main.js"])
+for (const f of ["styles.css", "pieces.js", "loops.js", "site.js", "main.js"])
   if (!html.includes(`"${f}"`)) problems.push(`index.html no longer references ${f}`);
 
 if (problems.length) {

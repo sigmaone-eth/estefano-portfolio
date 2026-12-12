@@ -1,0 +1,125 @@
+const publicOrigin = 'https://sigmaone-eth.github.io';
+const encoder = new TextEncoder();
+async function digest(text) {
+  const bytes = await crypto.subtle.digest('SHA-256', encoder.encode(text));
+  return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2,'0')).join('');
+}
+const mediaPath = /^\/media\/[0-9a-f-]{36}\.(jpg|mp4)$/;
+const original = /^assets\/work\/(0[1-9]|10)\.jpg$/;
+function validSite({pieces, trail}) {
+  const image = value => typeof value === 'string' && (original.test(value) || (mediaPath.test(value) && value.endsWith('.jpg')));
+  return Array.isArray(trail) && trail.length <= 30 && trail.every(image)
+    && Array.isArray(pieces) && pieces.length >= 3 && pieces.length <= 60
+    && pieces.every(p => image(p.img) && (!p.video || (mediaPath.test(p.video) && p.video.endsWith('.mp4')))
+      && typeof p.title === 'string' && p.title.trim() && p.title.length <= 80
+      && typeof p.kind === 'string' && p.kind.trim() && p.kind.length <= 32
+      && /^\d{4}$/.test(p.year) && (!p.description || typeof p.description === 'string' && p.description.length <= 800)
+      && (!p.href || typeof p.href === 'string' && /^https:\/\/(www\.)?instagram\.com\/[^\s]+$/i.test(p.href)));
+}
+export default {
+  async fetch(req, env) {
+    const {pathname:path, origin} = new URL(req.url);
+    const method = req.method;
+    const now = Date.now();
+    const from = req.headers.get('origin');
+    const sql = (q,...args) => env.DB.prepare(q).bind(...args);
+    const headers = new Headers({'cache-control':'no-store','x-content-type-options':'nosniff'});
+    const json = (value,status=200) => Response.json(value,{status,headers});
+    const fail = (error,status=400) => json({error},status);
+    const open = path === '/site' || path === '/inquiry' || mediaPath.test(path);
+    if (open) {
+      headers.set('Access-Control-Allow-Origin',publicOrigin);
+      headers.set('Access-Control-Allow-Methods','GET, POST, OPTIONS');
+      headers.set('Access-Control-Allow-Headers','Content-Type');
+      if (method === 'OPTIONS') return new Response(null,{headers});
+    }
+    if (method === 'GET' && (path === '/' || path === '/admin')) return Response.redirect(origin + '/admin/',302);
+    if (method === 'GET' && path.startsWith('/admin/')) {
+      const asset = await env.UI.fetch(req);
+      const response = new Response(asset.body,asset);
+      response.headers.set('Content-Security-Policy', "default-src 'self'; connect-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; form-action 'none'; base-uri 'none'; img-src 'self' blob: https://sigmaone-eth.github.io; media-src 'self' blob:");
+      response.headers.set('Cache-Control','no-store');
+      return response;
+    }
+    if (method === 'GET' && path === '/site') {
+      const row = await sql('SELECT revision, content FROM site WHERE id=1').first();
+      return json({revision:row.revision,...JSON.parse(row.content)});
+    }
+    if (method === 'GET' && mediaPath.test(path)) {
+      const bytes = await env.MEDIA.get(path,'arrayBuffer');
+      if (!bytes) return fail('Missing media',404);
+      headers.set('Content-Type',path.endsWith('.mp4')?'video/mp4':'image/jpeg');
+      headers.set('Cache-Control','public, max-age=31536000, immutable');
+      headers.set('Accept-Ranges','bytes');
+      const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.get('range') || '');
+      if (!range) return new Response(bytes,{headers});
+      const start = +range[1], end = Math.min(bytes.byteLength-1,range[2]?+range[2]:Infinity);
+      if (start > end) return fail('Range unavailable',416);
+      headers.set('Content-Range','bytes '+start+'-'+end+'/'+bytes.byteLength);
+      return new Response(bytes.slice(start,end+1),{status:206,headers});
+    }
+    if (method !== 'GET' && from !== (path === '/inquiry' ? publicOrigin : origin)) return fail('Forbidden',403);
+    async function limited(max) {
+      const key = await digest(path + req.headers.get('cf-connecting-ip') + env.ADMIN_PASSWORD);
+      await sql('DELETE FROM limits WHERE expires < ?',now).run();
+      const row = await sql('INSERT INTO limits VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET attempts=attempts+1 RETURNING attempts',key,now+900000).first();
+      return row.attempts > max;
+    }
+    let body;
+    if (method === 'POST') {
+      if (!req.headers.get('content-type')?.startsWith('application/json') || Number(req.headers.get('content-length')) > (path === '/site'?180000:16000)) return fail('Invalid request');
+      try { body = await req.json(); } catch { return fail('Invalid request'); }
+      if (!body || typeof body !== 'object') return fail('Invalid request');
+    }
+    if (path === '/inquiry' && method === 'POST') {
+      if (await limited(5)) return fail('Please try again in 15 minutes.',429);
+      if (body.website) return json({ok:true});
+      const [name,email,date,message] = ['name','email','date','message'].map(k=>String(body[k]||'').trim());
+      if (!name || name.length>100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254 ||
+          (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) || !message || message.length>2500)
+        return fail('Check your name, email and project details.');
+      await sql('INSERT INTO inbox (id,created,name,email,date,message) VALUES (?,?,?,?,?,?)',crypto.randomUUID(),now,name,email,date,message).run();
+      return json({ok:true});
+    }
+    if (!env.ADMIN_PASSWORD) return fail('Unavailable',503);
+    if (path === '/login' && method === 'POST') {
+      if (await limited(10)) return fail('Please try again in 15 minutes.',429);
+      if (!crypto.subtle.timingSafeEqual(encoder.encode(await digest(String(body.password))),encoder.encode(await digest(env.ADMIN_PASSWORD))))
+        return fail('Incorrect password.',401);
+      const key = crypto.randomUUID()+crypto.randomUUID();
+      await sql('DELETE FROM sessions WHERE expires<=?',now).run();
+      await sql('INSERT INTO sessions VALUES (?,?)',await digest(key+env.ADMIN_PASSWORD),now+28800000).run();
+      headers.set('Set-Cookie','__Host-portfolio='+key+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800');
+      return json({ok:true});
+    }
+    const key = /(?:^|; )__Host-portfolio=([^;]+)/.exec(req.headers.get('cookie')||'')?.[1];
+    const hash = key && await digest(key+env.ADMIN_PASSWORD);
+    if (!hash || !await sql('SELECT 1 FROM sessions WHERE hash=? AND expires>?',hash,now).first()) return fail('Sign in again.',401);
+    if (path === '/logout' && method === 'POST') {
+      await sql('DELETE FROM sessions WHERE hash=?',hash).run();
+      headers.set('Set-Cookie','__Host-portfolio=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0');
+      return json({ok:true});
+    }
+    if (path === '/inbox' && method === 'GET') return json((await sql('SELECT * FROM inbox ORDER BY created DESC').all()).results);
+    if (path === '/inbox' && method === 'POST' && ['Read','Archived','New'].includes(body.state)) {
+      await sql('UPDATE inbox SET state=? WHERE id=?',body.state,body.id).run();
+      return json({ok:true});
+    }
+    if (path === '/site' && method === 'POST') {
+      if (!validSite(body)) return fail('Check the project fields and Instagram URL.');
+      const updated = await sql('UPDATE site SET content=?, revision=revision+1 WHERE id=1 AND revision=? RETURNING revision',JSON.stringify({pieces:body.pieces,trail:body.trail}),body.revision).first();
+      return updated ? json(updated) : fail('The collection has changed. Reload before saving.',409);
+    }
+    if (path === '/upload' && method === 'PUT') {
+      const video = req.headers.get('content-type') === 'video/mp4';
+      const max = (video ? 20 : 2)*1024*1024;
+      if (!(Number(req.headers.get('content-length')) > 0 && Number(req.headers.get('content-length')) <= max)) return fail('File too large.',413);
+      const bytes = new Uint8Array(await req.arrayBuffer());
+      if (video ? String.fromCharCode(...bytes.slice(4,8)) !== 'ftyp' : bytes[0]!==255 || bytes[1]!==216) return fail('Invalid media.');
+      const url = '/media/'+crypto.randomUUID()+(video?'.mp4':'.jpg');
+      await env.MEDIA.put(url,bytes);
+      return json({url});
+    }
+    return fail('Not found',404);
+  }
+};

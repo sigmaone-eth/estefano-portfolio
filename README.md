@@ -1,25 +1,23 @@
 # Estéfano Gómez — portfolio
 
-A static site (plain HTML, CSS and JavaScript, no build step). GSAP, ScrollTrigger and Lenis are vendored in `vendor/`.
+GitHub Pages serves the [portfolio](https://sigmaone-eth.github.io/estefano-portfolio/) from main. The [admin link](https://sigmaone-eth.github.io/estefano-portfolio/admin/) opens the password-protected studio on its own Cloudflare Worker origin.
 
-- `index.html`: the page
-- `styles.css`: all styles (colours are the variables at the top)
-- `main.js`: the interactions (cursor grid, image trail, live-code dither portrait, crosshair, carousel and full-screen view)
-- `assets/work/01.jpg` … `10.jpg`: carousel and image-trail pictures, 3:4
-- `assets/img/portrait.webp`: the portrait used in the hero and the About section
+## Live changes
 
-## Swap in your own work
+- **Work** lets you add a piece, replace its video or edit the title, description, date, format, order and Instagram link. Publish a silent web-ready H.264 MP4 up to 20 MB. The browser captures the first frame. Cards crop to 3:4 and the full-screen view fits the whole video. A muted player does not strip an audio track from a hosted upload.
+- **Portrait trail** accepts JPEG, PNG and WebP images. Select several at once, move them with the arrows, then publish. An empty trail disables the floating photos. The main portrait stays in place.
+- **Inquiries** shows project requests. Mark them read, archive, restore or open a reply in your email app. The inbox refreshes every minute while visible. It does not send email notifications.
+- The two publish buttons save independently. Refresh the portfolio to see changes. Media can take time to propagate. Uploaded media is public and removing a reference does not erase the file. Only upload files intended for public access.
 
-Replace `assets/work/01.jpg` … `10.jpg` with your stills (keep the names, any 3:4 image works), then edit the `PIECES` list at the top of `main.js` for titles, years and Instagram links. The current pictures are free test images; their credits are in the footer.
+## Local preview and video preparation
 
-## Preview locally
+Run `node scripts/admin.mjs` from this folder with Node 22 and FFmpeg on PATH. Open [the local editor](http://127.0.0.1:5173/admin) to encode MP4, MOV or WebM clips into silent, fast-start 30 fps MP4s with no B-frames. This editor writes local files and the fallback catalog only. Upload the resulting MP4 from `assets/work/` in the hosted studio to publish. Use short clips with matching first and last frames.
 
-```bash
-npx http-server . -p 5173
-```
+The local preview uses `pieces.js` and the default trail. The deployed page loads the public catalog from the Worker, with these local defaults as a fallback. The first five works use sample stills credited in the footer.
 
-Then open http://localhost:5173. Opening `index.html` directly from disk mostly works, but the dither portrait needs a server.
+## Maintenance
 
-## Publishing
-
-The site is published with GitHub Pages from the `main` branch. Every push to `main` updates the live site within a minute or two.
+- Run `node scripts/check.mjs` and `node --check api/worker.mjs`. Test desktop and mobile before publishing.
+- Public interactions are in `main.js`, `site.js` and `loops.js`. GSAP, ScrollTrigger and Lenis are vendored.
+- The Worker serves `api/ui/admin/`, stores inquiries, sessions and catalog data in a dedicated D1 database and serves media from KV. The initial schema is in `api/schema.sql`. Use Wrangler from `api/` for Worker deployments. The admin password is a Worker secret. Rotate with `wrangler secret put ADMIN_PASSWORD` and keep the new value outside the repo.
+- A main branch push deploys the static site. Worker changes need a separate Wrangler deployment.

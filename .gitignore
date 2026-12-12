@@ -9,3 +9,8 @@ node_modules/
 
 # Delegation workspace: specs, worker logs, cost ledger (kept local, never published)
 tasks/
+
+.wrangler/
+.dev.vars
+*login*.txt
+*password*.txt

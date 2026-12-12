@@ -2,7 +2,7 @@
 
 Static site: plain HTML, CSS and JavaScript, no build step, no package.json. GSAP, ScrollTrigger and Lenis are vendored in `vendor/` (do not edit them). See README.md for the file map.
 
-- `main.js` is a single ~34 KB script; the `PIECES` list at the top drives the carousel.
+- `main.js` is a single ~34 KB script; the collection in `pieces.js` drives the carousel. See README.md for the local editor.
 - `styles.css` keeps its colours as variables at the top.
 - `main` deploys straight to GitHub Pages, so every pushed commit is live within minutes.
 
