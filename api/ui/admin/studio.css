@@ -12,7 +12,12 @@ input,textarea,select{display:block;margin-top:6px;color:white;width:100%;font-s
 h1{letter-spacing:-.05em;font-size:34px}#login{max-width:370px;margin:12% auto 0}
 [role=status]{color:#ff9569;position:sticky;top:0;background:#111110;z-index:2;padding:8px 0;margin:0}
 nav{margin:10px 0 36px}nav button{background:transparent;border:0;border-radius:0;border-bottom:2px solid #383836;padding:10px 0}
+.publish-bar{grid-column:1/-1;margin-bottom:22px}
+.publish-bar h1{margin:0 auto 0 0}
+button:disabled{opacity:.55;cursor:default}
+#keep{margin-bottom:8px}
 #work,#editor{display:grid;grid-template-columns:1fr 2.9fr;gap:4vw}
+#work{row-gap:0}
 #editor{grid-template-columns:1fr 1.1fr}
 aside,form,form div,label{min-width:0}
 #list button{display:flex;width:100%;align-items:center;text-align:left;gap:10px;overflow-wrap:anywhere;margin-top:6px}
@@ -36,4 +41,4 @@ figure div{gap:4px;justify-content:space-between}figure button{padding:10px;font
 article{padding:20px 0;border-top:1px solid #393938;overflow-wrap:anywhere}article p{white-space:pre-wrap}article button{margin:8px}
 #trail p,article p{max-width:68ch}#photos{max-width:400px}
 @media(max-width:920px){#work{display:block}#list{display:flex;overflow:auto;margin:10px 0 24px;gap:8px}#list button{min-width:170px}}
-@media(max-width:620px){#editor{display:block}.frame{max-width:240px;margin-inline:auto}#thumbs{grid-template-columns:1fr 1fr}nav{font-size:15px}}
+@media(max-width:620px){.publish-bar h1{font-size:25px}.publish-bar button{font-size:14px}#editor{display:block}.frame{max-width:240px;margin-inline:auto}#thumbs{grid-template-columns:1fr 1fr}nav{font-size:15px}}

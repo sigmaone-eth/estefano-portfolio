@@ -4,8 +4,8 @@ const fields = $('#editor').elements;
 const clip = $('video');
 const notice = $('[role=status]');
 const base = 'https://sigmaone-eth.github.io/estefano-portfolio/';
-const resolve = path => path.startsWith('/') ? path : base + path;
-let site, trail, index, previewUrl, archived = false, editing = false, busy = false;
+const resolve = path => path.startsWith('blob:') ? path : path.startsWith('/') ? path : base + path;
+let site, work, trail, index, previewUrl, archived = false, editing = false, busy = false;
 function locked() {
   $('main').hidden = $('#logout').hidden = true;
   $('#login').hidden = false;
@@ -51,6 +51,8 @@ function tab(name) {
 async function init() {
   const inbox = await api('inbox');
   site = await api('studio');
+  work = structuredClone(site.pieces);
+  editing = false;
   trail = structuredClone(site.trail);
   $('#login').hidden = true;
   $('main').hidden = $('#logout').hidden = false;
@@ -67,7 +69,18 @@ $('#login').onsubmit = e => {
     await init();
   },'Signing in…');
 };
-$('#logout').onclick = () => run(async()=>{await api('logout',{}); locked(); location.reload();});
+function hasDrafts() {
+  return site && work && trail && (workChanged() || JSON.stringify(trail)!==JSON.stringify(site.trail));
+}
+window.addEventListener('beforeunload',event=>{
+  if (!hasDrafts()) return;
+  event.preventDefault();
+  event.returnValue = true;
+});
+$('#logout').onclick = () => {
+  if (hasDrafts() && !confirm('Discard unpublished changes and sign out?')) return;
+  run(async()=>{await api('logout',{}); site = null; locked(); location.reload();});
+};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
   tab(b.dataset.tab);
   if (b.dataset.tab==='inbox') refresh();
@@ -79,7 +92,7 @@ async function publish(changes) {
 }
 function preview(file) {
   if (previewUrl) URL.revokeObjectURL(previewUrl);
-  const piece = site.pieces[index];
+  const piece = work[index];
   previewUrl = file ? URL.createObjectURL(file) : '';
   const src = previewUrl || piece?.video;
   $('.frame img').hidden = !!src || !piece;
@@ -98,23 +111,35 @@ function edit(i) {
   editing = false;
   index = i;
   $('#editor').reset();
-  const piece = site.pieces[i] || {year:new Date().getFullYear(),kind:'Reel'};
+  const piece = work[i] || {year:new Date().getFullYear(),kind:'Reel'};
   for (const key of ['title','kind','year','href','description']) fields[key].value = piece[key] || '';
   fields.clip.required = !piece.img;
   fields.position.replaceChildren();
-  for (let n=0;n<Math.max(site.pieces.length,i+1);n++) fields.position.add(new Option(n+1,n));
+  for (let n=0;n<Math.max(work.length,i+1);n++) fields.position.add(new Option(n+1,n));
   fields.position.value = i;
   preview();
   renderWork();
 }
+// Existing pieces may omit the hidden flag. Treat false and missing alike.
+function visibility(key,value) {
+  return key==='hidden' && value===false ? undefined : value;
+}
+function workChanged() {
+  return editing || JSON.stringify(work,visibility) !== JSON.stringify(site.pieces,visibility);
+}
+function updateWorkStatus() {
+  const changed = workChanged();
+  $('#publish-work').disabled = !changed;
+  $('#keep').disabled = !editing;
+  const hidden = work.filter(p=>p.hidden).length;
+  $('#work-count').textContent = (work.length-hidden)+' visible / '+hidden+' hidden'+(changed?' | Unpublished changes':'');
+}
 function renderWork() {
-  const hidden = site.pieces.filter(p=>p.hidden).length;
-  $('#work-count').textContent = (site.pieces.length-hidden)+' visible / '+hidden+' hidden';
-  const selected = site.pieces[index];
+  updateWorkStatus();
+  const selected = work[index];
   $('#visibility').hidden = !selected;
   $('#toggle-work').textContent = selected?.hidden ? 'Restore to portfolio' : 'Hide from portfolio';
-  $('#editor .primary').textContent = selected?.hidden ? 'Save hidden piece' : 'Publish piece';
-  $('#list').replaceChildren(...site.pieces.map((p,j)=>{
+  $('#list').replaceChildren(...work.map((p,j)=>{
     const item = button('',()=>edit(j));
     const label = document.createElement('span');
     label.textContent = p.title;
@@ -133,18 +158,14 @@ function renderWork() {
     return item;
   }));
 }
-// Publish only visibility, leaving any pending form and trail edits intact.
-$('#toggle-work').onclick = ()=>run(async()=>{
-  const pieces = site.pieces.slice();
-  const hidden = !pieces[index].hidden;
-  pieces[index] = {...pieces[index],hidden};
-  await publish({pieces});
+$('#toggle-work').onclick = ()=>{
+  work[index].hidden = !work[index].hidden;
   renderWork();
-  notice.textContent = hidden ? 'Piece hidden from the portfolio.' : 'Piece restored to the portfolio.';
-},'Updating visibility...');
-$('#add').onclick = ()=>edit(site.pieces.length);
+  notice.textContent = '';
+};
+$('#add').onclick = ()=>edit(work.length);
 fields.clip.onchange = ()=>preview(fields.clip.files[0]);
-$('#editor').oninput = ()=>{editing=true;notice.textContent='';};
+$('#editor').oninput = ()=>{editing=true;notice.textContent='';updateWorkStatus();};
 async function jpeg(source,w,h,max) {
   const scale = Math.min(1,max/Math.max(w,h));
   const canvas = document.createElement('canvas');
@@ -155,39 +176,68 @@ async function jpeg(source,w,h,max) {
   if (!blob) throw Error('Could not create a cover.');
   return blob;
 }
-$('#editor').onsubmit = e=>{
-  e.preventDefault();
+async function keepEdits() {
+  const piece = {...work[index]};
+  for (const key of ['title','kind','year','href','description']) piece[key] = fields[key].value.trim();
+  if (!piece.title || !piece.kind || (piece.href && !/^https:\/\/(www\.)?instagram\.com\//i.test(piece.href))) throw Error('Check the title, format and Instagram link.');
+  const file = fields.clip.files[0];
+  if (file) {
+    if (file.size>20*1024*1024 || file.type!=='video/mp4') throw Error('Choose a web-ready MP4 under 20 MB.');
+    if (clip.readyState<2) throw Error('Wait for the preview or choose a playable H.264 MP4.');
+    clip.pause();
+    if (clip.currentTime!==0) await new Promise((resolve,reject)=>{
+      clip.onseeked = resolve;
+      clip.onerror = ()=>reject(Error('Could not read the first frame.'));
+      clip.currentTime = 0;
+    });
+    const poster = await jpeg(clip,clip.videoWidth,clip.videoHeight,1080);
+    releaseMedia(piece);
+    piece.video = URL.createObjectURL(file);
+    piece.img = URL.createObjectURL(poster);
+  }
+  const position = Number(fields.position.value);
+  work.splice(index,1);
+  work.splice(position,0,piece);
+  editing = false;
+  edit(position);
+}
+function releaseMedia(piece) {
+  for (const url of [piece.img,piece.video]) if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+}
+$('#keep').onclick = ()=>{
+  if (!$('#editor').reportValidity()) return;
   run(async()=>{
-    const piece = {...site.pieces[index]};
-    for (const key of ['title','kind','year','href','description']) piece[key] = fields[key].value.trim();
-    if (!piece.title || !piece.kind || (piece.href && !/^https:\/\/(www\.)?instagram\.com\//i.test(piece.href))) throw Error('Check the title, format and Instagram link.');
-    const file = fields.clip.files[0];
-    if (file) {
-      if (file.size>20*1024*1024 || file.type!=='video/mp4') throw Error('Choose a web-ready MP4 under 20 MB.');
-      if (clip.readyState<2) throw Error('Wait for the preview or choose a playable H.264 MP4.');
-      clip.pause();
-      if (clip.currentTime!==0) await new Promise((resolve,reject)=>{
-        clip.onseeked = resolve;
-        clip.onerror = ()=>reject(Error('Could not read the first frame.'));
-        clip.currentTime = 0;
-      });
-      const poster = await jpeg(clip,clip.videoWidth,clip.videoHeight,1080);
-      piece.video = (await api('upload',file)).url;
-      piece.img = (await api('upload',poster)).url;
+    await keepEdits();
+    notice.textContent = 'Edits kept in this tab. Select Publish work to go live.';
+  });
+};
+async function uploadDraft(url) {
+  if (!url.startsWith('blob:')) return url;
+  const blob = await (await fetch(url)).blob();
+  return (await api('upload',blob)).url;
+}
+$('#editor').onsubmit = e=>e.preventDefault();
+$('#publish-work').onclick = ()=>{
+  if (editing && !$('#editor').reportValidity()) return;
+  if (!workChanged()) return;
+  run(async()=>{
+    if (editing) await keepEdits();
+    const pieces = structuredClone(work);
+    for (const piece of pieces) {
+      if (piece.video) piece.video = await uploadDraft(piece.video);
+      piece.img = await uploadDraft(piece.img);
     }
-    const pieces = site.pieces.slice();
-    const position = Number(fields.position.value);
-    pieces.splice(index,1);
-    pieces.splice(position,0,piece);
     await publish({pieces});
-    editing = false;
-    edit(position);
-    notice.textContent = piece.hidden ? 'Saved. This piece is still hidden.' : 'Piece published.';
-  },'Publishing piece…');
+    work.forEach(releaseMedia);
+    work = structuredClone(site.pieces);
+    edit(index);
+    notice.textContent = 'Work published.';
+  },'Publishing work...');
 };
 function renderTrail() {
   const hidden = trail.filter(item=>item.hidden).length;
   const changed = JSON.stringify(trail) !== JSON.stringify(site.trail);
+  $('#publish').disabled = !changed;
   $('#trail-count').textContent = (trail.length-hidden)+' visible / '+hidden+' hidden'+(changed?' | Unpublished changes':'');
   if (changed) notice.textContent = '';
   $('#thumbs').replaceChildren(...trail.map((item,i)=>{
@@ -245,7 +295,7 @@ $('#photos').onchange = ()=>run(async()=>{
 $('#publish').onclick = ()=>run(async()=>{
   const saved = [];
   for (const {url,hidden} of trail) {
-    const src = url.startsWith('blob:') ? (await api('upload',await (await fetch(url)).blob())).url : url;
+    const src = await uploadDraft(url);
     saved.push({url:src,hidden});
   }
   await publish({trail:saved});

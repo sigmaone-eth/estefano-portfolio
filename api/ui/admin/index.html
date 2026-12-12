@@ -10,11 +10,12 @@
 <main hidden>
 <nav><button data-tab="work">Work</button><button data-tab="trail">Portrait trail</button><button data-tab="inbox">Inquiries</button></nav>
 <section id="work">
+<div class="bar publish-bar"><h1>Work</h1><button class="primary" id="publish-work" type="button">Publish work</button></div>
 <aside><button id="add">＋ New piece</button><small id="work-count"></small><div id="list"></div></aside>
 <form id="editor">
 <div><div id="visibility" hidden>
 <button type="button" id="toggle-work"></button>
-<small>Applies immediately to the carousel. Direct file links remain public.</small>
+<small>Publish work to apply changes. Direct file links remain public.</small>
 </div><div class="frame"><img alt=""><video muted loop playsinline controls hidden></video></div>
 <label>Video loop<input type="file" name="clip" accept="video/mp4"></label>
 <small>Web-ready H.264 MP4, up to 20 MB. Use a silent export. Uploaded files are public. Cards crop to 3:4 and the viewer shows the full frame. The first frame becomes the cover.</small></div>
@@ -23,10 +24,11 @@
 <label>About this piece<textarea rows="4" name="description" maxlength="800"></textarea></label>
 <label>Instagram link<input type="url" name="href" placeholder="https://www.instagram.com/…"></label>
 <label>Position<select name="position"></select></label>
-<button class="primary">Publish piece</button></div></form>
+<button type="button" id="keep">Keep edits</button>
+<small>Keep edits to work on another piece before publishing. Drafts stay in this tab until you reload.</small></div></form>
 </section>
-<section id="trail" hidden><h1>Portrait trail</h1><p>Hide an image to keep it here for later. Restore brings it back in the same position. Select Publish trail to make changes live. Direct file links remain public.</p>
+<section id="trail" hidden><div class="bar publish-bar"><h1>Portrait trail</h1><button class="primary" id="publish">Publish trail</button></div><p>Hide an image to keep it here for later. Restore brings it back in the same position. Select Publish trail to make changes live. Direct file links remain public.</p>
 <label>Add photos<input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
-<strong id="trail-count" aria-live="polite"></strong><div id="thumbs"></div><button class="primary" id="publish">Publish trail</button></section>
+<strong id="trail-count" aria-live="polite"></strong><div id="thumbs"></div></section>
 <section id="inbox" hidden><div class="bar"><h1>Inquiries</h1><button id="archived">Show archived</button><button id="refresh">Refresh</button></div><div id="requests"></div></section>
 </main></body></html>
