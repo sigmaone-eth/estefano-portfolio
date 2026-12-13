@@ -116,7 +116,15 @@
       looping = any;
       if (any) requestAnimationFrame(loop);
     }
-    function resize() { w = window.innerWidth; h = window.innerHeight; cv.width = w; cv.height = h; alignGrid(); }
+    function resize() {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      cv.width = w;
+      cv.height = h;
+      var width = document.documentElement.clientWidth;
+      document.querySelector('.work-head').style.setProperty('--grid-inset', (width % size + size) + 'px');
+      alignGrid();
+    }
     resize();
     new ResizeObserver(alignGrid).observe(document.querySelector('.hero-copy'));
     window.addEventListener('resize', resize);
@@ -399,11 +407,12 @@
     new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; lastT = 0; start(); }).observe(cv);
   })();
 
-  /* ---------------------------------------------------------------- Crosshair (portfolio header) */
-  (function crosshair() {
-    var head = document.querySelector('.work-head');
+  /* ---------------------------------------------------------------- Crosshair */
+  function crosshair(head, trigger) {
     if (!head || !canHover || !gsap) return;
-    head.classList.add('crosshair-on');
+    trigger = trigger || head;
+    trigger.classList.add('crosshair-on');
+    if (trigger !== head) head.appendChild(document.querySelector('.work-head .cross').cloneNode(true));
     var H = head.querySelector('.cross-h'), V = head.querySelector('.cross-v'), box = head.querySelector('.cross-box'), lab = head.querySelector('.cross-label');
     function to(el, vars) {
       if (reduce) gsap.set(el, vars);
@@ -417,7 +426,7 @@
       var py = below + lh > Hh - 4 ? above - lh : below;
       return { x: Math.max(4, px), y: Math.max(4, py) };
     }
-    head.addEventListener('mousemove', function (e) {
+    trigger.addEventListener('mousemove', function (e) {
       var p = local(head, e), pad = 8;
       var t = e.target.closest('[data-crosshair]');
       if (t && !head.contains(t)) t = null;
@@ -428,7 +437,8 @@
         to(V, { x: bx + bw / 2, opacity: 1 });
         to(box, { x: bx - pad, y: by - pad, width: bw + pad * 2, height: bh + pad * 2, opacity: 1 });
         lab.textContent = 'W ' + Math.round(bw) + ' × H ' + Math.round(bh);
-        var s = place(bx - pad, by + bh + pad + 6, by - pad - 6);
+        var labelY = trigger === head ? by + bh + pad + 6 : by - pad - 6 - lab.offsetHeight;
+        var s = place(bx - pad, labelY, by - pad - 6);
         to(lab, { x: s.x, y: s.y, opacity: 1 });
       } else {
         to(H, { y: p.y, opacity: 1 });
@@ -439,8 +449,10 @@
         to(lab, { x: f.x, y: f.y, opacity: 1 });
       }
     });
-    head.addEventListener('mouseleave', function () { [H, V, box, lab].forEach(function (el) { to(el, { opacity: 0 }); }); });
-  })();
+    trigger.addEventListener('mouseleave', function () { [H, V, box, lab].forEach(function (el) { to(el, { opacity: 0 }); }); });
+  }
+  crosshair(document.querySelector('.work-head'));
+  crosshair(document.querySelector('.hero'), document.querySelector('.lead'));
 
   /* ---------------------------------------------------------------- Decrypted text */
   var flickers = new WeakMap();
@@ -485,7 +497,6 @@
     var N = PIECES.length;
     var readMeta = document.querySelector('.readout-meta'), readTitle = document.querySelector('.readout-title'), readCount = document.querySelector('.readout-count');
     var sheet = document.querySelector('.sheet'), sheetBg = sheet.querySelector('.sheet-bg'), media = sheet.querySelector('.sheet-media'), mediaImg = media.querySelector('img');
-    document.querySelector('.work-head-side .mono-meta').textContent = N === 1 ? '1 piece' : N + ' pieces';
     if (!N) {
       const empty = document.createElement('p');
       empty.className = 'body';
@@ -553,8 +564,22 @@
 
     var pos = 0, target = 0, drag = null, moved = 0, paused = false, hover = null, active = -1, openIdx = null, visible = true, raf = null;
     var narrow = matchMedia('(max-width: 760px)');
+    var work = document.querySelector('#work'), heading = work.querySelector('.work-head'), readout = work.querySelector('.readout');
+    var radius;
+    function fitCarousel() {
+      // Reserve the full caption (including a second title line) before sizing the 3:4 cards.
+      var top = heading.getBoundingClientRect().bottom - work.getBoundingClientRect().top;
+      var available = document.documentElement.clientHeight - top - readout.offsetHeight - 16;
+      var height = clamp(available, 192, narrow.matches ? 288 : 448);
+      var maxWidth = narrow.matches ? 170 : 236;
+      var width = Math.min(maxWidth, (height - 68) * .75);
+      stage.style.height = height + 'px';
+      stage.style.setProperty('--card-width', width + 'px');
+      radius = (narrow.matches ? 760 : 1060) * width / maxWidth;
+      layout();
+    }
     function geom() {
-      return narrow.matches ? { R: 760, step: 15 } : { R: 1060, step: 14 };
+      return { R: radius, step: narrow.matches ? 15 : 14 };
     }
     function spacing() { var g = geom(); return g.R * Math.sin(g.step * Math.PI / 180); }
     function mod(i) { return ((i % N) + N) % N; }
@@ -686,7 +711,10 @@
     document.addEventListener('visibilitychange', kick);
     new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; if (visible) kick(); }).observe(stage);
     if (!canHover) document.querySelector('.readout-hint').textContent = 'Swipe · tap to open';
-    window.addEventListener('resize', layout);
+    var fitObserver = new ResizeObserver(fitCarousel);
+    fitObserver.observe(heading);
+    fitObserver.observe(readout);
+    window.addEventListener('resize', fitCarousel);
 
     /* Full screen: the clicked card flies up to fill the screen; Back flies it home. */
     var closing = false;
@@ -791,8 +819,8 @@
       else if (e.key === 'ArrowRight') step(1);
     });
 
-    layout();
     refreshActive();
+    fitCarousel();
     kick();
   }
 })();
