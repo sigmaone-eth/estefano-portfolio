@@ -1,4 +1,4 @@
-const publicOrigin = 'https://sigmaone-eth.github.io';
+const publicOrigins = ['https://estefano.design','https://www.estefano.design','https://sigmaone-eth.github.io'];
 const encoder = new TextEncoder();
 async function digest(text) {
   const bytes = await crypto.subtle.digest('SHA-256', encoder.encode(text));
@@ -29,7 +29,8 @@ export default {
     const fail = (error,status=400) => json({error},status);
     const open = path === '/site' || path === '/inquiry' || mediaPath.test(path);
     if (open) {
-      headers.set('Access-Control-Allow-Origin',publicOrigin);
+      headers.set('Access-Control-Allow-Origin',publicOrigins.includes(from) ? from : publicOrigins[0]);
+      headers.set('Vary','Origin');
       headers.set('Access-Control-Allow-Methods','GET, POST, OPTIONS');
       headers.set('Access-Control-Allow-Headers','Content-Type');
       if (method === 'OPTIONS') return new Response(null,{headers});
@@ -38,7 +39,7 @@ export default {
     if (method === 'GET' && path.startsWith('/admin/')) {
       const asset = await env.UI.fetch(req);
       const response = new Response(asset.body,asset);
-      response.headers.set('Content-Security-Policy', "default-src 'self'; connect-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; form-action 'none'; base-uri 'none'; img-src 'self' blob: https://sigmaone-eth.github.io; media-src 'self' blob:");
+      response.headers.set('Content-Security-Policy', "default-src 'self'; connect-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; form-action 'none'; base-uri 'none'; img-src 'self' blob: https://estefano.design https://sigmaone-eth.github.io; media-src 'self' blob:");
       response.headers.set('Cache-Control','no-store');
       return response;
     }
@@ -65,7 +66,7 @@ export default {
       headers.set('Content-Range','bytes '+start+'-'+end+'/'+bytes.byteLength);
       return new Response(bytes.slice(start,end+1),{status:206,headers});
     }
-    if (method !== 'GET' && from !== (path === '/inquiry' ? publicOrigin : origin)) return fail('Forbidden',403);
+    if (method !== 'GET' && !(path === '/inquiry' ? publicOrigins : [origin]).includes(from)) return fail('Forbidden',403);
     async function limited(max) {
       const key = await digest(path + req.headers.get('cf-connecting-ip') + env.ADMIN_PASSWORD);
       await sql('DELETE FROM limits WHERE expires < ?',now).run();
