@@ -176,14 +176,14 @@ button { font: inherit; }
 .sheet-nav-title { min-width: 160px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-weight: 700; font-size: 18px; text-transform: uppercase; }
 
 /* Footer */
-.footer { background: var(--accent); color: var(--on-accent); padding: clamp(36px, 4vw, 55px) var(--gutter) 16px; }
+.footer { background: var(--accent); color: var(--on-accent); padding: clamp(24px, 2.5vw, 36px) var(--gutter) 10px; }
 .footer .mono-meta, .footer .mono-small { color: var(--on-accent); }
-.footer-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 28px; padding-top: 22px; border-top: 2px solid var(--on-accent); }
-.footer-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 24px 40px; flex: 1 1 560px; max-width: 1000px; }
+.footer-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; padding-top: 16px; border-top: 2px solid var(--on-accent); }
+.footer-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px 28px; flex: 1 1 560px; max-width: 1000px; }
 .footer-links a { display: flex; flex-direction: column; gap: 6px; min-height: 44px; text-decoration: none; }
-.footer-links strong { font-size: clamp(20px, 1.6vw, 26px); font-weight: 700; overflow-wrap: anywhere; }
+.footer-links strong { font-size: clamp(16px, 1.35vw, 20px); font-weight: 700; overflow-wrap: anywhere; }
 .back-top { display: flex; align-items: center; min-height: 44px; font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; text-decoration: none; }
-.credits { margin-top: 32px; font-family: var(--mono); font-size: 11px; line-height: 1.6; }
+.credits { margin-top: 16px; font-family: var(--mono); font-size: 11px; line-height: 1.6; }
 .credits summary { cursor: pointer; text-transform: uppercase; letter-spacing: .06em; min-height: 32px; }
 .credits ol { margin: 8px 0 0; padding-left: 20px; }
 
@@ -226,20 +226,22 @@ button { font: inherit; }
 @media (min-width: 561px) and (max-width: 920px), (max-width: 560px) and (max-height: 620px) {
   .readout-hint { display: none; }
 }
-.booking { display: grid; grid-template-columns: .95fr 1fr; gap: 6vw; margin-bottom: clamp(27px, 4vw, 63px); }
-.booking h2 { margin: 0; font-size: clamp(54px, 7.3vw, 142px); line-height: .94; letter-spacing: -.055em; max-width: 10ch; }
-.booking p { font-size: clamp(20px, 2vw, 32px); letter-spacing: -.04em; }
-#inquiry { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 22px; }
+.booking { display: grid; grid-template-columns: .95fr 1fr; gap: 20px 6vw; margin-bottom: clamp(20px, 2vw, 32px); }
+.booking h2 { margin: 0; font-size: clamp(38px, 5.4vw, 88px); line-height: .94; letter-spacing: -.055em; max-width: 14ch; text-wrap: balance; }
+.booking p { margin: 12px 0 0; font-size: clamp(17px, 1.45vw, 22px); letter-spacing: -.04em; }
+#inquiry { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; }
 #inquiry .wide { grid-column: 1/-1; }
 #inquiry label { font-size: 15px; font-weight: 600; min-width: 0; }
-#inquiry input, #inquiry textarea { display: block; border: none; border-bottom: 1px solid; border-radius: 0; background: transparent; color: inherit; font: 18px/1.4 Arial, sans-serif; padding: 10px 0; width: 100%; min-width: 0; resize: vertical; }
+#inquiry input, #inquiry textarea { display: block; border: none; border-bottom: 1px solid; border-radius: 0; background: transparent; color: inherit; font: 16px/1.4 Arial, sans-serif; padding: 8px 0; min-height: 44px; width: 100%; min-width: 0; resize: vertical; }
 #inquiry button { background: var(--bg); color: var(--text); border: none; }
 #inquiry [role=status] { font-size: 17px; margin: 12px 0 0; letter-spacing: -.01em; }
+#inquiry [role=status]:empty { margin: 0; }
 @media (max-width: 850px) {
-  .booking { grid-template-columns: 1fr; }
-  .booking h2 { max-width: 14ch; }
+  .booking { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
+  .footer-links { grid-template-columns: 1fr 1fr; }
+  .footer-links a[href^="mailto:"] { grid-column: 1 / -1; grid-row: 2; }
   #inquiry { grid-template-columns: minmax(0,1fr); }
   .work-head-side .pill { padding: 0 14px; font-size: 12px; }
   .hero-copy { gap: 16px; }
