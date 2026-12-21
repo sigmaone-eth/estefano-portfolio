@@ -1,10 +1,10 @@
-if (location.hostname === 'sigmaone-eth.github.io') location.replace('https://estefano-portfolio-api.estefanogomez23.workers.dev/admin/');
 const $ = selector => document.querySelector(selector);
 const fields = $('#editor').elements;
 const clip = $('video');
 const notice = $('[role=status]');
 const base = 'https://estefano.design/';
-const resolve = path => path.startsWith('blob:') ? path : path.startsWith('/') ? path : base + path;
+const backend = '/admin/api';
+const resolve = path => path.startsWith('blob:') ? path : path.startsWith('/') ? backend + path : base + path;
 let site, work, trail, index, previewUrl, archived = false, editing = false, busy = false;
 function locked() {
   $('main').hidden = $('#logout').hidden = true;
@@ -16,7 +16,7 @@ async function api(path, data) {
   const options = !data ? {} : data instanceof Blob ?
     {method:'PUT',body:data} :
     {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)};
-  const response = await fetch('/'+path,options);
+  const response = await fetch(backend+'/'+path,options);
   if (response.status === 401) locked();
   const result = await response.json();
   if (!response.ok) throw Error(result.error || 'Please try again.');

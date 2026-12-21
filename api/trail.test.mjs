@@ -74,3 +74,17 @@ test('gallery features survive publication and reject invalid flags', async t=>{
   const published = await (await request('/site',null,false)).json();
   assert.equal(published.pieces[0].featured,true);
 });
+
+test('studio works under /admin/api and the old address forwards to the domain', async t=>{
+  const {request} = await fixture(t);
+  assert.equal((await request('/admin/api/studio',null,false)).status,401);
+  assert.equal((await request('/admin/api/studio')).status,200);
+  const go = path => worker.fetch(new Request('https://api.test.workers.dev'+path),{});
+  for (const path of ['/','/admin','/admin/']) {
+    const response = await go(path);
+    assert.equal(response.status,302);
+    assert.equal(response.headers.get('location'),'https://estefano.design/admin/');
+  }
+  const foreign = new Request('https://estefano.design/admin/api/login',{method:'POST',headers:{origin:'https://evil.test','content-type':'application/json'},body:'{}'});
+  assert.equal((await worker.fetch(foreign,{})).status,403);
+});

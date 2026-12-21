@@ -19,7 +19,9 @@ function validSite({pieces, trail}) {
 }
 export default {
   async fetch(req, env) {
-    const {pathname:path, origin} = new URL(req.url);
+    const {pathname, hostname, origin} = new URL(req.url);
+    // The studio lives at estefano.design/admin/ and calls this Worker through /admin/api/.
+    const path = pathname.startsWith('/admin/api/') ? pathname.slice(10) : pathname;
     const method = req.method;
     const now = Date.now();
     const from = req.headers.get('origin');
@@ -35,6 +37,8 @@ export default {
       headers.set('Access-Control-Allow-Headers','Content-Type');
       if (method === 'OPTIONS') return new Response(null,{headers});
     }
+    if (method === 'GET' && hostname.endsWith('.workers.dev') && /^\/(admin(\/.*)?)?$/.test(pathname))
+      return Response.redirect('https://estefano.design/admin/',302);
     if (method === 'GET' && (path === '/' || path === '/admin')) return Response.redirect(origin + '/admin/',302);
     if (method === 'GET' && path.startsWith('/admin/')) {
       const asset = await env.UI.fetch(req);

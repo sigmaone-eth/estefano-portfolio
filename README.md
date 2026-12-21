@@ -1,6 +1,6 @@
 # Estéfano Gómez — portfolio
 
-Cloudflare Pages serves the [portfolio](https://estefano.design/) from main (project `estefano-portfolio`, build `node scripts/check.mjs && node scripts/build.mjs`, output `dist`). GitHub Pages keeps a [backup copy](https://sigmaone-eth.github.io/estefano-portfolio/). DNS for estefano.design is on Cloudflare; the domain is registered at GoDaddy. The [admin link](https://estefano.design/admin/) opens the password-protected studio on its own Cloudflare Worker origin.
+Cloudflare Pages serves the [portfolio](https://estefano.design/) from main (project `estefano-portfolio`, build `node scripts/check.mjs && node scripts/build.mjs`, output `dist`). GitHub Pages keeps a [backup copy](https://sigmaone-eth.github.io/estefano-portfolio/). DNS for estefano.design is on Cloudflare; the domain is registered at GoDaddy. The [admin link](https://estefano.design/admin/) opens the password-protected studio. The Worker in `api/` serves it through routes on estefano.design/admin; `admin/index.html` only forwards the GitHub Pages copy there.
 
 ## Live changes
 
