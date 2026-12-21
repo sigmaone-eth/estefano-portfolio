@@ -569,23 +569,18 @@
     });
 
     // Keep catalog order. Leave two pairs instead of a trio and a lone tile.
-    for (var start = 0, row = 0; start < N; row++) {
+    for (var start = 0; start < N;) {
       var remaining = N - start;
-      var count = remaining === 4 || (N === 8 && start === 3) ? 2 : Math.min(3, remaining);
+      var count = remaining === 4 || (N === 8 && start === 0) ? 2 : Math.min(3, remaining);
       var feature = -1;
       for (var j = 0; j < count; j++) {
         if (!PIECES[start + j].featured) continue;
         if (feature !== -1) { count = j; break; }
         feature = j;
       }
-      var balanced = N === 8 && start === 3 && count === 2 && feature === -1;
-      var largeOnRight = N === 8 ? start === 5 : row % 2 === 1;
-      if (feature === -1 && !balanced) feature = largeOnRight ? count - 1 : 0;
       var group = document.createElement('div');
       group.className = 'gallery-row';
-      group.classList.toggle('balanced', balanced);
       group.dataset.count = count;
-      group.classList.toggle('reverse', feature === count - 1 && count > 1);
       for (var k = 0; k < count; k++) {
         var card = cards[start + k];
         card.classList.toggle('featured', k === feature);
