@@ -484,18 +484,20 @@
 
   /* ---------------------------------------------------------------- Gallery + full screen */
   function gallery(pieces) {
-    // Temporary studies belong only to the public layout, never the editor.
+    // Use published clips first. Still-only records stay in Studio until a clip is added.
     var studies = [
-      { title: 'Filament', img: 'assets/work/study-1.jpg', video: 'assets/work/study-1.mp4' },
-      { title: 'Wave field', img: 'assets/work/study-2.jpg', video: 'assets/work/study-2.mp4' },
-      { title: 'Petals', img: 'assets/work/study-3.jpg', video: 'assets/work/study-3.mp4' },
-      { title: 'Orbit', img: 'assets/work/study-4.jpg', video: 'assets/work/study-4.mp4' }
+      { title: 'Copper braid', img: 'assets/work/study-5-hd.jpg', video: 'assets/work/study-5-hd.mp4', placeholder: true },
+      { title: 'Phase shift', img: 'assets/work/study-6-hd.jpg', video: 'assets/work/study-6-hd.mp4', placeholder: true },
+      { title: 'Soft contours', img: 'assets/work/study-7-hd.jpg', video: 'assets/work/study-7-hd.mp4', placeholder: true },
+      { title: 'Interlace', img: 'assets/work/study-8-hd.jpg', video: 'assets/work/study-8-hd.mp4', placeholder: true },
+      { title: 'Filament', img: 'assets/work/study-1-hd.jpg', video: 'assets/work/study-1-hd.mp4', placeholder: true },
+      { title: 'Wave field', img: 'assets/work/study-2-hd.jpg', video: 'assets/work/study-2-hd.mp4', placeholder: true },
+      { title: 'Petals', img: 'assets/work/study-3-hd.jpg', video: 'assets/work/study-3-hd.mp4', placeholder: true },
+      { title: 'Orbit', img: 'assets/work/study-4-hd.jpg', video: 'assets/work/study-4-hd.mp4', placeholder: true }
     ];
-    var missing = 8 - pieces.length;
-    if (missing > 0 && missing <= studies.length) {
-      pieces = pieces.concat(studies.slice(-missing).map(function (study) {
-        return Object.assign(study, { placeholder: true });
-      }));
+    if (pieces.length) {
+      var clips = pieces.filter(function (piece) { return piece.video; });
+      pieces = clips.concat(studies.slice(clips.length));
     }
     var PIECES = pieces.map(function (d, i) {
       d.n = String(i + 1).padStart(2, '0');
@@ -601,6 +603,7 @@
       var d = PIECES[i];
       mediaImg.src = d.img;
       media.classList.toggle('with-video', !!d.video);
+      media.classList.toggle('study', !!d.placeholder);
       if (loops.has(i)) loops.get(i).move(media);
       syncLoops();
       var desc = sheet.querySelector('.sheet-desc');

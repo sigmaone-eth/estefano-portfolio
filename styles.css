@@ -253,6 +253,7 @@ button { font: inherit; }
 .card-media video, .sheet-media video {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
 }
+.sheet-media.study { width: 100%; aspect-ratio: 16 / 9; }
 .sheet-media.with-video { background: #080808; }
 .sheet-media img, .sheet-media video { object-fit: contain; }
 .sheet-media video { background: #080808; }
