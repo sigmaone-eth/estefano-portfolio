@@ -18,7 +18,9 @@
   var TRAIL = [];
   var TRAIL_CACHE = [];
   function preloadTrail(urls) {
-    TRAIL = urls || [];
+    TRAIL = (urls || []).map(function (src) {
+      return /^assets\/work\/\d+\.jpg$/.test(src) ? src.replace('assets/work/', 'assets/work/trail/') : src;
+    });
     TRAIL_CACHE = [];
     TRAIL.forEach(function (src) {
       var img = new Image();
