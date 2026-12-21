@@ -211,7 +211,7 @@ button { font: inherit; }
   .sheet-media { width: min(100%, 54vh); }
 }
 
-/* End the links one full cell inside the last vertical grid line. */
+/* End the links at the left edge of the final visible cell. */
 @media (min-width: 800px) {
   .work-head { margin-right: calc(-1 * var(--gutter)); padding-right: var(--grid-inset, 56px); }
 }

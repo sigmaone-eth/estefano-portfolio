@@ -124,7 +124,7 @@
       cv.width = w;
       cv.height = h;
       var width = document.documentElement.clientWidth;
-      document.querySelector('.work-head').style.setProperty('--grid-inset', (width % size + size) + 'px');
+      document.querySelector('.work-head').style.setProperty('--grid-inset', (width % size || size) + 'px');
       alignGrid();
     }
     resize();
