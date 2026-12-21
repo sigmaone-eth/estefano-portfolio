@@ -484,26 +484,39 @@
 
   /* ---------------------------------------------------------------- Gallery + full screen */
   function gallery(pieces) {
-    // Use published clips first. Still-only records stay in Studio until a clip is added.
+    // Keep all published projects and fill missing video previews and remaining slots up to eight with Full HD studies.
     var studies = [
-      { title: 'Copper braid', img: 'assets/work/study-5-hd.jpg', video: 'assets/work/study-5-hd.mp4', placeholder: true },
-      { title: 'Phase shift', img: 'assets/work/study-6-hd.jpg', video: 'assets/work/study-6-hd.mp4', placeholder: true },
-      { title: 'Soft contours', img: 'assets/work/study-7-hd.jpg', video: 'assets/work/study-7-hd.mp4', placeholder: true },
-      { title: 'Interlace', img: 'assets/work/study-8-hd.jpg', video: 'assets/work/study-8-hd.mp4', placeholder: true },
-      { title: 'Filament', img: 'assets/work/study-1-hd.jpg', video: 'assets/work/study-1-hd.mp4', placeholder: true },
-      { title: 'Wave field', img: 'assets/work/study-2-hd.jpg', video: 'assets/work/study-2-hd.mp4', placeholder: true },
-      { title: 'Petals', img: 'assets/work/study-3-hd.jpg', video: 'assets/work/study-3-hd.mp4', placeholder: true },
-      { title: 'Orbit', img: 'assets/work/study-4-hd.jpg', video: 'assets/work/study-4-hd.mp4', placeholder: true }
+      { title: 'Copper braid', kind: 'Motion study', year: '2026', img: 'assets/work/study-5-hd.jpg', video: 'assets/work/study-5-hd.mp4', placeholder: true, studyVideo: true },
+      { title: 'Phase shift', kind: 'Motion study', year: '2026', img: 'assets/work/study-6-hd.jpg', video: 'assets/work/study-6-hd.mp4', placeholder: true, studyVideo: true },
+      { title: 'Soft contours', kind: 'Motion study', year: '2026', img: 'assets/work/study-7-hd.jpg', video: 'assets/work/study-7-hd.mp4', placeholder: true, studyVideo: true },
+      { title: 'Interlace', kind: 'Motion study', year: '2026', img: 'assets/work/study-8-hd.jpg', video: 'assets/work/study-8-hd.mp4', placeholder: true, studyVideo: true },
+      { title: 'Filament', kind: 'Motion study', year: '2026', img: 'assets/work/study-1-hd.jpg', video: 'assets/work/study-1-hd.mp4', placeholder: true, studyVideo: true },
+      { title: 'Wave field', kind: 'Motion study', year: '2026', img: 'assets/work/study-2-hd.jpg', video: 'assets/work/study-2-hd.mp4', placeholder: true, studyVideo: true },
+      { title: 'Petals', kind: 'Motion study', year: '2026', img: 'assets/work/study-3-hd.jpg', video: 'assets/work/study-3-hd.mp4', placeholder: true, studyVideo: true },
+      { title: 'Orbit', kind: 'Motion study', year: '2026', img: 'assets/work/study-4-hd.jpg', video: 'assets/work/study-4-hd.mp4', placeholder: true, studyVideo: true }
     ];
     if (pieces.length) {
-      var clips = pieces.filter(function (piece) { return piece.video; });
-      pieces = clips.concat(studies.slice(clips.length));
+      var nextStudy = 0;
+      pieces = pieces.map(function (piece) {
+        if (piece.video) return Object.assign({}, piece);
+        var study = studies[nextStudy % studies.length];
+        nextStudy += 1;
+        return Object.assign({}, piece, {
+          img: study.img,
+          video: study.video,
+          studyVideo: true
+        });
+      });
+      while (pieces.length < 8) {
+        pieces.push(Object.assign({}, studies[nextStudy % studies.length]));
+        nextStudy += 1;
+      }
     }
     var PIECES = pieces.map(function (d, i) {
       d.n = String(i + 1).padStart(2, '0');
       var initials = d.title.replace(/[^A-Za-z0-9 ]/g, '').split(' ').map(function (w) { return w.charAt(0); }).join('').toUpperCase();
       d.code = 'EG-' + d.n + ' ' + initials;
-      d.meta = d.placeholder ? 'Placeholder · Preview loop' : 'CH ' + d.n + ' — ' + d.kind + ' — ' + d.year;
+      d.meta = 'CH ' + d.n + ' — ' + d.kind + ' — ' + d.year;
       return d;
     });
 
@@ -520,9 +533,12 @@
     if (N === 1) sheet.querySelector('.sheet-nav').style.display = 'none';
     var loops = new Map();
     var nearby = new Set();
-    function syncLoops() {
+    function syncLoops(stagger) {
+      var order = 0;
       loops.forEach(function (player, index) {
-        player.show(openIdx == null ? !reduce && nearby.has(index) : index === openIdx);
+        var visible = openIdx == null ? !reduce && nearby.has(index) : index === openIdx;
+        var delay = stagger && visible ? order++ * 55 : 0;
+        player.show(visible, delay);
       });
     }
     var range = new IntersectionObserver(function (entries) {
@@ -531,9 +547,14 @@
         if (entry.isIntersecting) nearby.add(index);
         else nearby.delete(index);
       });
-      syncLoops();
+      syncLoops(false);
     });
-    document.addEventListener('visibilitychange', syncLoops);
+    document.addEventListener('visibilitychange', function () {
+      syncLoops(!document.hidden);
+    });
+    window.addEventListener('pageshow', function () {
+      syncLoops(true);
+    });
     var cards = PIECES.map(function (d, i) {
       var b = document.createElement('button');
       b.type = 'button';
@@ -603,7 +624,7 @@
       var d = PIECES[i];
       mediaImg.src = d.img;
       media.classList.toggle('with-video', !!d.video);
-      media.classList.toggle('study', !!d.placeholder);
+      media.classList.toggle('study', !!d.studyVideo);
       if (loops.has(i)) loops.get(i).move(media);
       syncLoops();
       var desc = sheet.querySelector('.sheet-desc');
@@ -612,9 +633,9 @@
       mediaImg.alt = 'Still for ' + d.title;
       sheet.querySelector('.sheet-code').textContent = d.code + ' · ' + d.n + ' / ' + N;
       sheet.querySelector('.sheet-meta').textContent = d.meta;
-      sheet.querySelector('.facts').hidden = !!d.placeholder;
-      sheet.querySelector('.fact-year').textContent = d.year;
-      sheet.querySelector('.fact-kind').textContent = d.kind;
+      sheet.querySelector('.facts').hidden = !d.year && !d.kind;
+      sheet.querySelector('.fact-year').textContent = d.year || '';
+      sheet.querySelector('.fact-kind').textContent = d.kind || '';
       var watch = sheet.querySelector('.sheet-watch');
       watch.hidden = !d.href;
       if (d.href) watch.href = d.href;

@@ -13,7 +13,7 @@ GitHub Pages serves the [portfolio](https://sigmaone-eth.github.io/estefano-port
 
 Run `node scripts/admin.mjs` from this folder with Node 22 and FFmpeg on PATH. Open [the local editor](http://127.0.0.1:5173/admin) to encode MP4, MOV or WebM clips into silent, fast-start 30 fps MP4s with no B-frames. This editor writes local files and the fallback catalog only. Upload the resulting MP4 from `assets/work/` in the hosted studio to publish. Use short clips with matching first and last frames.
 
-The local preview uses `pieces.js` and the default trail. The deployed page loads the public catalog from the Worker, and leaves the gallery and trail empty if the request fails to avoid showing hidden items. The gallery displays published video projects first and fills remaining slots up to eight with Full HD studies. Still-only records stay in Studio until a video is added. An empty catalog leaves the gallery empty.
+The local preview uses `pieces.js` and the default trail. The deployed page loads the public catalog from the Worker, and leaves the gallery and trail empty if the request fails to avoid showing hidden items. The gallery keeps all published projects (attaching Full HD placeholder loops to any without an uploaded video yet) and fills remaining slots up to eight with Full HD studies. An empty catalog leaves the gallery empty.
 
 ## Maintenance
 
