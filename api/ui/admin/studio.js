@@ -3,7 +3,7 @@ const $ = selector => document.querySelector(selector);
 const fields = $('#editor').elements;
 const clip = $('video');
 const notice = $('[role=status]');
-const base = 'https://sigmaone-eth.github.io/estefano-portfolio/';
+const base = 'https://estefano.design/';
 const resolve = path => path.startsWith('blob:') ? path : path.startsWith('/') ? path : base + path;
 let site, work, trail, index, previewUrl, archived = false, editing = false, busy = false;
 function locked() {

@@ -1,6 +1,6 @@
 # Estéfano Gómez — portfolio
 
-GitHub Pages serves the [portfolio](https://sigmaone-eth.github.io/estefano-portfolio/) from main. The [admin link](https://sigmaone-eth.github.io/estefano-portfolio/admin/) opens the password-protected studio on its own Cloudflare Worker origin.
+Cloudflare Pages serves the [portfolio](https://estefano.design/) from main (project `estefano-portfolio`, build `node scripts/check.mjs && node scripts/build.mjs`, output `dist`). GitHub Pages keeps a [backup copy](https://sigmaone-eth.github.io/estefano-portfolio/). DNS for estefano.design is on Cloudflare; the domain is registered at GoDaddy. The [admin link](https://estefano.design/admin/) opens the password-protected studio on its own Cloudflare Worker origin.
 
 ## Live changes
 
@@ -20,4 +20,4 @@ The local preview uses `pieces.js` and the default trail. The deployed page load
 - Run `node scripts/check.mjs` and `node --check api/worker.mjs`. Test desktop and mobile before publishing.
 - Public interactions are in `main.js`, `site.js` and `loops.js`. GSAP, ScrollTrigger and Lenis are vendored.
 - The Worker serves `api/ui/admin/`, stores inquiries, sessions and catalog data in a dedicated D1 database and serves media from KV. The initial schema is in `api/schema.sql`. Use Wrangler from `api/` for Worker deployments. The admin password is a Worker secret. Rotate with `wrangler secret put ADMIN_PASSWORD` and keep the new value outside the repo.
-- A main branch push deploys the static site. Worker changes need a separate Wrangler deployment.
+- A main branch push deploys the static site. `scripts/build.mjs` lists the files that are published on Cloudflare; add any new top-level file there. Response headers are in `_headers`. Worker changes need a separate Wrangler deployment.

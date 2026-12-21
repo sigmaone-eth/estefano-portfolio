@@ -4,7 +4,7 @@ Static site: plain HTML, CSS and JavaScript, no build step, no package.json. GSA
 
 - `main.js` is a single ~34 KB script; the collection in `pieces.js` drives the carousel. See README.md for the local editor.
 - `styles.css` keeps its colours as variables at the top.
-- `main` deploys straight to GitHub Pages, so every pushed commit is live within minutes.
+- `main` deploys straight to Cloudflare Pages (https://estefano.design) and a GitHub Pages backup, so every pushed commit is live within minutes. Cloudflare publishes only the files listed in `scripts/build.mjs`.
 
 ## Checks
 
