@@ -507,14 +507,14 @@
   function gallery(pieces) {
     // Keep all published projects and fill missing video previews and remaining slots up to eight with Full HD studies.
     var studies = [
-      { title: 'Copper braid', kind: 'Motion study', year: '2026', img: 'assets/work/study-5-hd.jpg', video: 'assets/work/study-5-hd.mp4', placeholder: true, studyVideo: true },
-      { title: 'Phase shift', kind: 'Motion study', year: '2026', img: 'assets/work/study-6-hd.jpg', video: 'assets/work/study-6-hd.mp4', placeholder: true, studyVideo: true },
-      { title: 'Soft contours', kind: 'Motion study', year: '2026', img: 'assets/work/study-7-hd.jpg', video: 'assets/work/study-7-hd.mp4', placeholder: true, studyVideo: true },
-      { title: 'Interlace', kind: 'Motion study', year: '2026', img: 'assets/work/study-8-hd.jpg', video: 'assets/work/study-8-hd.mp4', placeholder: true, studyVideo: true },
-      { title: 'Filament', kind: 'Motion study', year: '2026', img: 'assets/work/study-1-hd.jpg', video: 'assets/work/study-1-hd.mp4', placeholder: true, studyVideo: true },
-      { title: 'Wave field', kind: 'Motion study', year: '2026', img: 'assets/work/study-2-hd.jpg', video: 'assets/work/study-2-hd.mp4', placeholder: true, studyVideo: true },
-      { title: 'Petals', kind: 'Motion study', year: '2026', img: 'assets/work/study-3-hd.jpg', video: 'assets/work/study-3-hd.mp4', placeholder: true, studyVideo: true },
-      { title: 'Orbit', kind: 'Motion study', year: '2026', img: 'assets/work/study-4-hd.jpg', video: 'assets/work/study-4-hd.mp4', placeholder: true, studyVideo: true }
+      { title: 'Copper braid', kind: 'Motion study', year: '2026', img: 'assets/work/study-5-hd.jpg', video: 'assets/work/study-5-grid.mp4', videoHd: 'assets/work/study-5-hd.mp4', placeholder: true, studyVideo: true },
+      { title: 'Phase shift', kind: 'Motion study', year: '2026', img: 'assets/work/study-6-hd.jpg', video: 'assets/work/study-6-grid.mp4', videoHd: 'assets/work/study-6-hd.mp4', placeholder: true, studyVideo: true },
+      { title: 'Soft contours', kind: 'Motion study', year: '2026', img: 'assets/work/study-7-hd.jpg', video: 'assets/work/study-7-grid.mp4', videoHd: 'assets/work/study-7-hd.mp4', placeholder: true, studyVideo: true },
+      { title: 'Interlace', kind: 'Motion study', year: '2026', img: 'assets/work/study-8-hd.jpg', video: 'assets/work/study-8-grid.mp4', videoHd: 'assets/work/study-8-hd.mp4', placeholder: true, studyVideo: true },
+      { title: 'Filament', kind: 'Motion study', year: '2026', img: 'assets/work/study-1-hd.jpg', video: 'assets/work/study-1-grid.mp4', videoHd: 'assets/work/study-1-hd.mp4', placeholder: true, studyVideo: true },
+      { title: 'Wave field', kind: 'Motion study', year: '2026', img: 'assets/work/study-2-hd.jpg', video: 'assets/work/study-2-grid.mp4', videoHd: 'assets/work/study-2-hd.mp4', placeholder: true, studyVideo: true },
+      { title: 'Petals', kind: 'Motion study', year: '2026', img: 'assets/work/study-3-hd.jpg', video: 'assets/work/study-3-grid.mp4', videoHd: 'assets/work/study-3-hd.mp4', placeholder: true, studyVideo: true },
+      { title: 'Orbit', kind: 'Motion study', year: '2026', img: 'assets/work/study-4-hd.jpg', video: 'assets/work/study-4-grid.mp4', videoHd: 'assets/work/study-4-hd.mp4', placeholder: true, studyVideo: true }
     ];
     if (pieces.length) {
       var nextStudy = 0;
@@ -525,6 +525,7 @@
         return Object.assign({}, piece, {
           img: study.img,
           video: study.video,
+          videoHd: study.videoHd,
           studyVideo: true
         });
       });
@@ -558,7 +559,7 @@
       var order = 0;
       loops.forEach(function (player, index) {
         var visible = openIdx == null ? !reduce && nearby.has(index) : index === openIdx;
-        var delay = stagger && visible ? order++ * 55 : 0;
+        var delay = stagger && visible ? 180 + order++ * 80 : 0;
         player.show(visible, delay);
       });
     }
@@ -638,7 +639,7 @@
     var closing = false;
     var page = document.querySelector('.page');
     function returnClip(i) {
-      if (loops.has(i)) loops.get(i).move(cards[i].querySelector('.card-media'));
+      if (loops.has(i)) loops.get(i).move(cards[i].querySelector('.card-media'), false);
     }
     function fill(i, animate) {
       sheet.scrollTop = 0;
@@ -646,7 +647,7 @@
       mediaImg.src = d.img;
       media.classList.toggle('with-video', !!d.video);
       media.classList.toggle('study', !!d.studyVideo);
-      if (loops.has(i)) loops.get(i).move(media);
+      if (loops.has(i)) loops.get(i).move(media, true);
       syncLoops();
       var desc = sheet.querySelector('.sheet-desc');
       desc.textContent = d.description || '';
