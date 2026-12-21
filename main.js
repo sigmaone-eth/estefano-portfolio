@@ -238,196 +238,21 @@
         if (on) for (var n = 0; n < 5; n++) dropStill(panel.offsetWidth * (.25 + Math.random() * .5), panel.offsetHeight * (.7 + Math.random() * .2));
       });
     }
-  })();
-
-  /* ---------------------------------------------------------------- Dither veil: live code portrait */
-  // The portrait is ordered-dithered into 0 / 1 / $ characters by brightness. The characters keep
-  // re-rolling and a "typing" band sweeps down the frame rewriting each line, so it reads like code
-  // being written. The cursor burns through to the photo, which knits back cell by cell.
-  (function ditherVeil() {
-    var cv = document.querySelector('.dither');
-    if (!cv) return;
-    var ctx = cv.getContext('2d'), photo = document.querySelector('.face-photo');
-    var img = document.createElement('canvas');
-    img.width = img.height = 0;
-    function preparePortrait() {
-      if (!photo.naturalWidth) return;
-      img.width = photo.naturalWidth;
-      img.height = photo.naturalHeight;
-      var layer = img.getContext('2d');
+    var photo = panel.querySelector('.face-photo'), pixel = panel.querySelector('.face-pixel');
+    function drawFacePixel() {
+      if (!photo || !pixel || !photo.naturalWidth) return;
+      var cut = document.createElement('canvas');
+      cut.width = photo.naturalWidth;
+      cut.height = photo.naturalHeight;
+      var layer = cut.getContext('2d');
       layer.clip(new Path2D(document.querySelector('#portrait-cutout path').getAttribute('d')));
       layer.drawImage(photo, 0, 0);
-      var pixel = document.querySelector('.face-pixel');
-      pixel.getContext('2d').drawImage(img, 0, 0, pixel.width, pixel.height);
-      build();
+      pixel.getContext('2d').drawImage(cut, 0, 0, pixel.width, pixel.height);
     }
-    var cell = 8, cols = 0, rows = 0, lum, alpha, glyph, heat, rate, live = {}, fitBox;
-    var bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-    var fresh, freshLive = {}, spanL, spanR, writers = [], lastTick = 0, lastT = 0, visible = true, running = false;
-
-    // Fit the source to the code grid, including rounding on fractional cell boundaries.
-    function fit(iw, ih, W, H) {
-      var k = Math.max(W / iw, H / ih), fw = iw * k, fh = ih * k;
-      return { x: (W - fw) / 2, y: -Math.min(fh - H, fh * 0.27), w: fw, h: fh };
+    if (photo) {
+      if (photo.complete) drawFacePixel();
+      else photo.addEventListener('load', drawFacePixel, { once: true });
     }
-    function roll(l) {
-      var r = Math.random();
-      if (l > 0.62) return r < 0.6 ? '$' : r < 0.9 ? '1' : '0';
-      if (l > 0.38) return r < 0.6 ? '1' : r < 0.85 ? '0' : '$';
-      return r < 0.7 ? '0' : '1';
-    }
-    function paint(i, hot) {
-      var c = i % cols, r = (i / cols) | 0, x = c * cell, y = r * cell, hv = heat[i];
-      var on = lum[i] > (bayer[(r % 4) * 4 + (c % 4)] + .5) / 16;
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = color.surface;
-      ctx.fillRect(x, y, cell, cell);
-      if (hv < 1) {
-        ctx.globalAlpha = 1 - hv;
-        hot = hot || fresh[i] > 0;
-        if (on) {
-          ctx.fillStyle = hot ? color.text : color.accentText;
-          ctx.fillText(glyph[i], x + cell / 2, y + cell / 2 + .5);
-        } else if (alpha[i] > 0.1) {
-          ctx.fillStyle = hot ? 'rgba(242,239,233,.45)' : color.line;
-          ctx.fillText(glyph[i] === '$' ? '0' : glyph[i], x + cell / 2, y + cell / 2 + .5);
-        }
-      }
-      if (hv > 0) {
-        ctx.globalAlpha = Math.min(1, hv * 1.4);
-        ctx.drawImage(img, (x - fitBox.x) / fitBox.w * img.width, (y - fitBox.y) / fitBox.h * img.height,
-          cell / fitBox.w * img.width, cell / fitBox.h * img.height, x, y, cell, cell);
-      }
-      ctx.globalAlpha = 1;
-    }
-    // Typing cursors: each writes a code-like line (random indent and length) inside the figure, then moves down.
-    function newLine(w) {
-      for (var tries = 0; tries < rows; tries++) {
-        w.r = (w.r + 1) % rows;
-        if (spanR[w.r] - spanL[w.r] > 3) break;
-      }
-      var L = spanL[w.r], R = spanR[w.r];
-      w.c = Math.min(R - 1, L + Math.floor(Math.random() * 4) * 2);
-      w.end = Math.min(R, w.c + 4 + Math.floor(Math.random() * (R - w.c)));
-    }
-    function caret(w) {
-      if (w.r >= rows || w.c >= cols) return;
-      ctx.fillStyle = color.text;
-      ctx.fillRect(w.c * cell + 1, w.r * cell + 1, cell - 2, cell - 2);
-    }
-    function type(w, n) {
-      w.acc += n;
-      while (w.acc >= 1) {
-        w.acc--;
-        var i = w.r * cols + w.c;
-        glyph[i] = roll(lum[i]);
-        fresh[i] = 1; freshLive[i] = true;
-        paint(i, false);
-        w.c++;
-        if (w.c >= w.end) newLine(w);
-      }
-      caret(w);
-    }
-    function build() {
-      var w = cv.offsetWidth, h = cv.offsetHeight;
-      if (!w || !h || !img.width) return;
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.font = "700 9px monospace";
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      cols = Math.ceil(w / cell); rows = Math.ceil(h / cell);
-      fitBox = fit(img.width, img.height, w, h);
-      var off = document.createElement('canvas');
-      off.width = cols; off.height = rows;
-      var octx = off.getContext('2d'), g = fit(img.width, img.height, cols, rows);
-      octx.drawImage(img, g.x, g.y, g.w, g.h);
-      var n = cols * rows, d = octx.getImageData(0, 0, cols, rows).data;
-      lum = new Float32Array(n); alpha = new Float32Array(n); glyph = new Array(n);
-      heat = new Float32Array(n); rate = new Float32Array(n); live = {};
-      fresh = new Float32Array(n); freshLive = {};
-      spanL = new Int16Array(rows); spanR = new Int16Array(rows);
-      for (var i = 0; i < n; i++) {
-        alpha[i] = d[i * 4 + 3] / 255;
-        lum[i] = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255 * alpha[i];
-        glyph[i] = lum[i] > 0.62 ? '$' : lum[i] > 0.38 ? '1' : '0';
-        rate[i] = 0.955 + Math.random() * 0.032;
-      }
-      for (var y = 0; y < rows; y++) {
-        var L = -1, R = -1;
-        for (var x = 0; x < cols; x++) if (alpha[y * cols + x] > 0.1) { if (L < 0) L = x; R = x + 1; }
-        spanL[y] = Math.max(0, L); spanR[y] = Math.max(0, R);
-      }
-      writers = [];
-      for (var wn = 0; wn < (reduce ? 1 : 3); wn++) {
-        var wr = { r: Math.floor(rows * (0.2 + wn * 0.27)), c: 0, end: 0, acc: 0 };
-        newLine(wr);
-        writers.push(wr);
-      }
-      for (var j = 0; j < n; j++) paint(j, false);
-      start();
-    }
-    function frame(now) {
-      running = false;
-      if (!visible || !heat || cv.closest('.page').inert) return;
-      if (lastT && now - lastT < 30) { start(); return; }
-      var dt = Math.min(64, now - (lastT || now));
-      lastT = now;
-      // Burn: hot cells cool at their own rates.
-      for (var key in live) {
-        var i = +key;
-        heat[i] *= rate[i];
-        if (heat[i] < 0.04) { heat[i] = 0; delete live[key]; }
-        paint(i, false);
-      }
-      // Code runs all the time (slower and calmer with reduced motion): freshly typed characters glow, then settle...
-      for (var fk in freshLive) {
-        var f = +fk;
-        fresh[f] -= dt * 0.0022;
-        if (fresh[f] <= 0) { fresh[f] = 0; delete freshLive[fk]; paint(f, false); }
-      }
-      // ...cursors type new lines...
-      for (var wi = 0; wi < writers.length; wi++) type(writers[wi], dt * (reduce ? 0.012 : 0.045));
-      // ...and scattered characters keep flipping.
-      if (now - lastTick > (reduce ? 400 : 70)) {
-        lastTick = now;
-        var count = Math.floor(cols * rows * (reduce ? 0.006 : 0.03));
-        for (var k = 0; k < count; k++) {
-          var idx = (Math.random() * cols * rows) | 0;
-          glyph[idx] = roll(lum[idx]);
-          paint(idx, false);
-        }
-        for (var wc = 0; wc < writers.length; wc++) caret(writers[wc]);
-      }
-      start();
-    }
-    function start() {
-      if (running || !visible || !heat) return;
-      running = true;
-      requestAnimationFrame(frame);
-    }
-    function burn(e) {
-      if (!heat) return;
-      var p = local(cv, e), cx = p.x / cell, cy = p.y / cell, rad = 5;
-      for (var r = Math.floor(cy - rad); r <= cy + rad; r++) {
-        for (var c = Math.floor(cx - rad); c <= cx + rad; c++) {
-          if (r < 0 || c < 0 || r >= rows || c >= cols) continue;
-          var d = Math.hypot(c + .5 - cx, r + .5 - cy);
-          if (d > rad) continue;
-          var i = r * cols + c, v = 1 - d / rad;
-          if (v > heat[i]) { heat[i] = v; live[i] = true; }
-        }
-      }
-      start();
-    }
-    cv.addEventListener('pointermove', burn);
-    if (!canHover) document.querySelector('.dither-hint').textContent = 'Drag across to burn through to the photo';
-    if (photo.complete) preparePortrait();
-    else photo.addEventListener('load', preparePortrait, { once: true });
-    new ResizeObserver(build).observe(cv);
-    document.addEventListener('portfolio:resume', start);
-    new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; lastT = 0; start(); }).observe(cv);
   })();
 
   /* ---------------------------------------------------------------- Crosshair */
