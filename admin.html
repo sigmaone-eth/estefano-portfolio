@@ -16,13 +16,14 @@
 <section>
 <div class="preview"><img alt=""><video muted loop playsinline controls hidden></video></div>
 <label>Video loop<input name="clip" type="file" accept=".mp4,.mov,.webm"></label>
-<small>MP4, MOV or WebM · 150 MB max. Saves a silent loop and a cover from the first frame. The card crops to 3:4. Open it to see the full frame.</small>
+<small>MP4, MOV or WebM · 150 MB max. Saves a silent loop and a cover from the first frame. Gallery tiles crop to fit. Open it to see the full frame.</small>
 </section>
 <section>
 <label>Title<input name="title" maxlength="80" required></label>
 <div class="pair"><label>Format<input name="kind" maxlength="32" required></label><label>Year<input name="year" pattern="[0-9]{4}" required></label></div>
 <label>About this piece<textarea name="description" rows="5" maxlength="800"></textarea></label>
 <label>Instagram link<input name="href" type="url" placeholder="https://www.instagram.com/…"></label>
+<label>Gallery size<select name="featured"><option value="auto">Automatic</option><option value="large">Featured (large)</option></select></label>
 <label>Position<select name="position"></select></label>
 <button class="save">Save locally</button>
 <small>Changes stay on this computer until you publish the site.</small>

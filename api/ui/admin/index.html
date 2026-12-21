@@ -18,11 +18,12 @@
 <small>Publish work to apply changes. Direct file links remain public.</small>
 </div><div class="frame"><img alt=""><video muted loop playsinline controls hidden></video></div>
 <label>Video loop<input type="file" name="clip" accept="video/mp4"></label>
-<small>Web-ready H.264 MP4, up to 20 MB. Use a silent export. Uploaded files are public. Cards crop to 3:4 and the viewer shows the full frame. The first frame becomes the cover.</small></div>
+<small>Web-ready H.264 MP4, up to 20 MB. Use a silent export. Uploaded files are public. Gallery tiles crop to fit and the viewer shows the full frame. The first frame becomes the cover.</small></div>
 <div><label>Title<input name="title" maxlength="80" required></label>
 <div class="pair"><label>Format<input name="kind" maxlength="32" required></label><label>Year<input name="year" pattern="[0-9]{4}" required></label></div>
 <label>About this piece<textarea rows="4" name="description" maxlength="800"></textarea></label>
 <label>Instagram link<input type="url" name="href" placeholder="https://www.instagram.com/…"></label>
+<label>Gallery size<select name="featured"><option value="auto">Automatic</option><option value="large">Featured (large)</option></select></label>
 <label>Position<select name="position"></select></label>
 <button type="button" id="keep">Keep edits</button>
 <small>Keep edits to work on another piece before publishing. Drafts stay in this tab until you reload.</small></div></form>

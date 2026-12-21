@@ -113,6 +113,7 @@ function edit(i) {
   $('#editor').reset();
   const piece = work[i] || {year:new Date().getFullYear(),kind:'Reel'};
   for (const key of ['title','kind','year','href','description']) fields[key].value = piece[key] || '';
+  fields.featured.value = piece.featured ? 'large' : 'auto';
   fields.clip.required = !piece.img;
   fields.position.replaceChildren();
   for (let n=0;n<Math.max(work.length,i+1);n++) fields.position.add(new Option(n+1,n));
@@ -142,7 +143,7 @@ function renderWork() {
   $('#list').replaceChildren(...work.map((p,j)=>{
     const item = button('',()=>edit(j));
     const label = document.createElement('span');
-    label.textContent = p.title;
+    label.textContent = p.title + (p.featured ? ' ? Featured' : '');
     if (p.hidden) {
       const badge = document.createElement('strong');
       badge.textContent = 'Hidden';
@@ -178,6 +179,8 @@ async function jpeg(source,w,h,max) {
 }
 async function keepEdits() {
   const piece = {...work[index]};
+  if (fields.featured.value === 'large') piece.featured = true;
+  else delete piece.featured;
   for (const key of ['title','kind','year','href','description']) piece[key] = fields[key].value.trim();
   if (!piece.title || !piece.kind || (piece.href && !/^https:\/\/(www\.)?instagram\.com\//i.test(piece.href))) throw Error('Check the title, format and Instagram link.');
   const file = fields.clip.files[0];

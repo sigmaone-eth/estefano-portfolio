@@ -61,6 +61,8 @@ async function save(req, res) {
     const index = Number(form.get('index'));
     const position = Number(form.get('position')) - 1;
     const piece = { ...pieces[index] };
+    if (form.get('featured') === 'large') piece.featured = true;
+    else delete piece.featured;
     for (const key of ['title','year','kind','href','description']) {
       piece[key] = String(form.get(key) || '').trim();
     }

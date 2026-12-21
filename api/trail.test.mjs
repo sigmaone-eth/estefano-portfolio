@@ -63,3 +63,14 @@ test('trail visibility survives edits and reloads without changing the public fo
   assert.equal((await request('/site',restored)).status,200);
   assert.deepEqual(await publicTrail(),[...original,draft.trail.at(-1).url]);
 });
+
+test('gallery features survive publication and reject invalid flags', async t=>{
+  const {request,studio} = await fixture(t);
+  const draft = await studio();
+  draft.pieces[0].featured = 'large';
+  assert.equal((await request('/site',draft)).status,400);
+  draft.pieces[0].featured = true;
+  assert.equal((await request('/site',draft)).status,200);
+  const published = await (await request('/site',null,false)).json();
+  assert.equal(published.pieces[0].featured,true);
+});

@@ -30,6 +30,7 @@ function edit(index) {
   statusLine.textContent = '';
   const piece = pieces[index] || { year: new Date().getFullYear(), kind: 'Reel' };
   for (const key of ['title','kind','year','description','href']) fields[key].value = piece[key] || '';
+  fields.featured.value = piece.featured ? 'large' : 'auto';
   fields.clip.required = !piece.img;
   fields.position.replaceChildren();
   for (let i=1; i<=Math.max(pieces.length, index+1); i++) fields.position.add(new Option(i,i));

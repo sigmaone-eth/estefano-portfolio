@@ -10,7 +10,8 @@ function validSite({pieces, trail}) {
   const image = value => typeof value === 'string' && (original.test(value) || (mediaPath.test(value) && value.endsWith('.jpg')));
   return Array.isArray(trail) && trail.length <= 30 && trail.every(item => image(item?.url) && typeof item.hidden === 'boolean')
     && Array.isArray(pieces) && pieces.length >= 3 && pieces.length <= 60
-    && pieces.every(p => (p.hidden === undefined || typeof p.hidden === 'boolean') && image(p.img) && (!p.video || (mediaPath.test(p.video) && p.video.endsWith('.mp4')))
+    && pieces.every(p => (p.hidden === undefined || typeof p.hidden === 'boolean')
+      && (p.featured === undefined || typeof p.featured === 'boolean') && image(p.img) && (!p.video || (mediaPath.test(p.video) && p.video.endsWith('.mp4')))
       && typeof p.title === 'string' && p.title.trim() && p.title.length <= 80
       && typeof p.kind === 'string' && p.kind.trim() && p.kind.length <= 32
       && /^\d{4}$/.test(p.year) && (!p.description || typeof p.description === 'string' && p.description.length <= 800)

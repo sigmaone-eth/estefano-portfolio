@@ -18,7 +18,7 @@
   var TRAIL = [];
   window.siteContent.then(function (data) {
     TRAIL = data.trail;
-    carousel(data.pieces);
+    gallery(data.pieces);
   });
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -482,38 +482,45 @@
     flickers.set(el, requestAnimationFrame(step));
   }
 
-  /* ---------------------------------------------------------------- Carousel + full screen */
-  function carousel(pieces) {
+  /* ---------------------------------------------------------------- Gallery + full screen */
+  function gallery(pieces) {
+    // Temporary studies belong only to the public layout, never the editor.
+    var studies = [
+      { title: 'Filament', img: 'assets/work/study-1.jpg', video: 'assets/work/study-1.mp4' },
+      { title: 'Wave field', img: 'assets/work/study-2.jpg', video: 'assets/work/study-2.mp4' },
+      { title: 'Petals', img: 'assets/work/study-3.jpg', video: 'assets/work/study-3.mp4' },
+      { title: 'Orbit', img: 'assets/work/study-4.jpg', video: 'assets/work/study-4.mp4' }
+    ];
+    var missing = 8 - pieces.length;
+    if (missing > 0 && missing <= studies.length) {
+      pieces = pieces.concat(studies.slice(-missing).map(function (study) {
+        return Object.assign(study, { placeholder: true });
+      }));
+    }
     var PIECES = pieces.map(function (d, i) {
       d.n = String(i + 1).padStart(2, '0');
       var initials = d.title.replace(/[^A-Za-z0-9 ]/g, '').split(' ').map(function (w) { return w.charAt(0); }).join('').toUpperCase();
       d.code = 'EG-' + d.n + ' ' + initials;
-      d.meta = 'CH ' + d.n + ' — ' + d.kind + ' — ' + d.year;
+      d.meta = d.placeholder ? 'Placeholder · Preview loop' : 'CH ' + d.n + ' — ' + d.kind + ' — ' + d.year;
       return d;
     });
 
-    var stage = document.querySelector('.stage');
-    if (!stage) return;
-    var N = PIECES.length;
-    var readMeta = document.querySelector('.readout-meta'), readTitle = document.querySelector('.readout-title'), readCount = document.querySelector('.readout-count');
+    var wall = document.querySelector('.gallery');
+    var N = PIECES.length, openIdx = null;
     var sheet = document.querySelector('.sheet'), sheetBg = sheet.querySelector('.sheet-bg'), media = sheet.querySelector('.sheet-media'), mediaImg = media.querySelector('img');
     if (!N) {
       const empty = document.createElement('p');
       empty.className = 'body';
       empty.textContent = 'No work to display right now.';
-      document.querySelector('.carousel').replaceWith(empty);
+      wall.replaceWith(empty);
       return;
     }
-    if (N === 1) {
-      document.querySelector('.readout-controls').style.display = 'none';
-      sheet.querySelector('.sheet-nav').style.display = 'none';
-      stage.style.cursor = 'pointer';
-    }
+    if (N === 1) sheet.querySelector('.sheet-nav').style.display = 'none';
     var loops = new Map();
     var nearby = new Set();
     function syncLoops() {
       loops.forEach(function (player, index) {
-        player.show(openIdx == null ? nearby.has(index) : index === openIdx);
+        player.show(openIdx == null ? !reduce && nearby.has(index) : index === openIdx);
       });
     }
     var range = new IntersectionObserver(function (entries) {
@@ -523,16 +530,23 @@
         else nearby.delete(index);
       });
       syncLoops();
-    }, { rootMargin: '160px 60px' });
+    });
     document.addEventListener('visibilitychange', syncLoops);
     var cards = PIECES.map(function (d, i) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'card';
-      b.setAttribute('aria-label', 'Open ' + d.title + ' full screen');
+      b.setAttribute('aria-label', 'Open ' + (d.placeholder ? 'placeholder ' : '') + d.title + ' full screen');
+      if (d.placeholder) {
+        var badge = document.createElement('span');
+        badge.className = 'preview-label';
+        badge.textContent = 'Placeholder';
+        b.appendChild(badge);
+      }
       var code = document.createElement('span');
       code.className = 'card-code';
-      code.textContent = d.code;
+      code.textContent = d.title;
+      code.setAttribute('aria-hidden', 'true');
       var cardMedia = document.createElement('span');
       cardMedia.className = 'card-media';
       var cardImg = document.createElement('img');
@@ -549,172 +563,37 @@
       }
       b.appendChild(code);
       b.appendChild(cardMedia);
-      // A moving card passing under a stationary cursor must not pause the ring.
-      b.addEventListener('pointermove', function (event) {
-        if (!canHover || event.pointerType === 'touch' || drag || openIdx != null) return;
-        setHover(i);
-        pauseDrift();
-      });
-      b.addEventListener('pointerleave', function () { if (hover === i) setHover(null); });
-      b.addEventListener('focus', function () { if (b.matches(':focus-visible')) centre(i); });
-      b.addEventListener('click', function (event) { if (event.detail === 0 || moved <= 6) open(i); });
-      stage.appendChild(b);
+      b.addEventListener('click', function () { open(i); });
+      crosshair(b, cardMedia);
       return b;
     });
 
-    var pos = 0, target = 0, drag = null, moved = 0, paused = false, hover = null, active = -1, openIdx = null, visible = true, raf = null;
-    var narrow = matchMedia('(max-width: 760px)');
-    var work = document.querySelector('#work'), heading = work.querySelector('.work-head'), readout = work.querySelector('.readout');
-    var radius;
-    function fitCarousel() {
-      // Reserve the full caption (including a second title line) before sizing the 3:4 cards.
-      var top = heading.getBoundingClientRect().bottom - work.getBoundingClientRect().top;
-      var available = document.documentElement.clientHeight - top - readout.offsetHeight - 16;
-      var height = clamp(available, 192, narrow.matches ? 288 : 448);
-      var maxWidth = narrow.matches ? 170 : 236;
-      var width = Math.min(maxWidth, (height - 68) * .75);
-      stage.style.height = height + 'px';
-      stage.style.setProperty('--card-width', width + 'px');
-      radius = (narrow.matches ? 760 : 1060) * width / maxWidth;
-      layout();
-    }
-    function geom() {
-      return { R: radius, step: narrow.matches ? 15 : 14 };
-    }
-    function spacing() { var g = geom(); return g.R * Math.sin(g.step * Math.PI / 180); }
-    function mod(i) { return ((i % N) + N) % N; }
-    function setHover(i) {
-      hover = i;
-      refreshActive();
-    }
-    function refreshActive() {
-      var a = hover != null ? hover : mod(Math.round(pos));
-      if (a === active) return;
-      active = a;
-      cards.forEach(function (c, i) { c.classList.toggle('active', i === a); });
-      readMeta.textContent = PIECES[a].meta;
-      readCount.textContent = PIECES[a].n + ' / ' + N;
-      readTitle.textContent = PIECES[a].title;
-    }
-    function layout() {
-      var g = geom();
-      cards.forEach(function (c, i) {
-        var dd = ((i - pos) % N + N + N / 2) % N - N / 2, th = dd * g.step * Math.PI / 180, far = Math.abs(dd);
-        var edge = Math.min(N / 2, 4.6);
-        var tab = i === mod(Math.round(pos)) ? 0 : -1;
-        if (tab !== c.tabIndex) c.tabIndex = tab;
-        c.style.visibility = far >= edge ? 'hidden' : '';
-        if (far >= edge) return;
-        c.style.transform = 'translate(-50%, -50%) translate3d(' + (g.R * Math.sin(th)).toFixed(1) + 'px, 0, ' + (g.R * (1 - Math.cos(th))).toFixed(1) + 'px) rotateY(' + (-dd * g.step).toFixed(2) + 'deg)';
-        c.style.opacity = clamp((edge - far) * 2, 0, 1).toFixed(3);
-        c.style.zIndex = String(100 - Math.round(far * 10));
-      });
-    }
-    // Let manual navigation settle, then resume without requiring another gesture.
-    var resumeTimer;
-    function pauseDrift() {
-      paused = true;
-      clearTimeout(resumeTimer);
-      resumeTimer = setTimeout(function () {
-        paused = false;
-        hover = null;
-        kick();
-      }, 2500);
-    }
-    stage.addEventListener('focusout', kick);
-    var previousFrame;
-    function tick(now) {
-      var frames = previousFrame ? Math.min(3, (now - previousFrame) * 0.06) : 1;
-      previousFrame = now;
-      raf = null;
-      var drift = N > 2 && !reduce && !paused && !drag && openIdx == null && visible && !document.hidden &&
-        !stage.querySelector('.card:focus-visible');
-      if (!drag) {
-        if (drift) target += 0.0018 * frames;
-        pos += (target - pos) * (reduce ? 1 : 1 - Math.pow(0.88, frames));
+    // Keep catalog order. Leave two pairs instead of a trio and a lone tile.
+    for (var start = 0, row = 0; start < N; row++) {
+      var remaining = N - start;
+      var count = remaining === 4 || (N === 8 && start === 3) ? 2 : Math.min(3, remaining);
+      var feature = -1;
+      for (var j = 0; j < count; j++) {
+        if (!PIECES[start + j].featured) continue;
+        if (feature !== -1) { count = j; break; }
+        feature = j;
       }
-      var settled = Math.abs(target - pos) < 0.0005 && !drift && !drag;
-      if (settled) pos = target;
-      layout();
-      refreshActive();
-      if (!settled && !drag && visible) raf = requestAnimationFrame(tick);
-      else previousFrame = 0;
+      var balanced = N === 8 && start === 3 && count === 2 && feature === -1;
+      var largeOnRight = N === 8 ? start === 5 : row % 2 === 1;
+      if (feature === -1 && !balanced) feature = largeOnRight ? count - 1 : 0;
+      var group = document.createElement('div');
+      group.className = 'gallery-row';
+      group.classList.toggle('balanced', balanced);
+      group.dataset.count = count;
+      group.classList.toggle('reverse', feature === count - 1 && count > 1);
+      for (var k = 0; k < count; k++) {
+        var card = cards[start + k];
+        card.classList.toggle('featured', k === feature);
+        group.appendChild(card);
+      }
+      wall.appendChild(group);
+      start += count;
     }
-    function kick() { if (!raf) raf = requestAnimationFrame(tick); }
-    function centre(i) {
-      var base = Math.round(target);
-      target = base + (((i - base) % N + N + N / 2) % N - N / 2);
-      pauseDrift();
-      kick();
-    }
-
-    stage.addEventListener('keydown', function (event) {
-      if (N < 2 || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-      event.preventDefault();
-      hover = null;
-      var index = mod(Math.round(target) + (event.key === 'ArrowLeft' ? -1 : 1));
-      centre(index);
-      if (N === 2) { pos = target; layout(); }
-      cards[index].focus({ preventScroll: true });
-    });
-    stage.addEventListener('pointerdown', function (e) {
-      if (N < 2 || e.button !== 0 || !e.isPrimary) return;
-      clearTimeout(wheelSnap);
-      drag = { id: e.pointerId, x: e.clientX, start: pos, lastX: e.clientX, lastT: performance.now(), vel: 0 };
-      moved = 0;
-      pauseDrift();
-      stage.classList.add('dragging');
-    });
-    stage.addEventListener('pointermove', function (e) {
-      if (!drag || drag.id !== e.pointerId) return;
-      var dx = e.clientX - drag.x, now = performance.now();
-      moved = Math.max(moved, Math.abs(dx));
-      if (moved <= 6) return;
-      if (!stage.hasPointerCapture(e.pointerId)) stage.setPointerCapture(e.pointerId);
-      hover = null;
-      target = pos = drag.start - dx / spacing();
-      drag.vel = (e.clientX - drag.lastX) / Math.max(1, now - drag.lastT) / spacing();
-      drag.lastX = e.clientX;
-      drag.lastT = now;
-      kick();
-    });
-    function endDrag(e) {
-      if (!drag || (e && drag.id !== e.pointerId)) return;
-      var speed = performance.now() - drag.lastT < 85 ? drag.vel : 0;
-      target = Math.round(target - clamp(speed * 160, -2, 2));
-      drag = null;
-      pauseDrift();
-      stage.classList.remove('dragging');
-      kick();
-    }
-    stage.addEventListener('pointerup', endDrag);
-    stage.addEventListener('pointercancel', endDrag);
-    stage.addEventListener('pointerleave', function () {
-      hover = null;
-      endDrag();
-      refreshActive();
-      kick();
-    });
-    var wheelSnap;
-    stage.addEventListener('wheel', function (e) {
-      if (N < 2 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-      e.preventDefault();
-      hover = null;
-      target += e.deltaX / spacing();
-      pauseDrift();
-      clearTimeout(wheelSnap);
-      wheelSnap = setTimeout(function () { target = Math.round(target); kick(); }, 140);
-      kick();
-    }, { passive: false });
-    document.querySelector('.car-prev').addEventListener('click', function () { target = Math.round(target) - 1; pauseDrift(); kick(); });
-    document.querySelector('.car-next').addEventListener('click', function () { target = Math.round(target) + 1; pauseDrift(); kick(); });
-    document.addEventListener('visibilitychange', kick);
-    new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; if (visible) kick(); }).observe(stage);
-    if (!canHover) document.querySelector('.readout-hint').textContent = 'Swipe · tap to open';
-    var fitObserver = new ResizeObserver(fitCarousel);
-    fitObserver.observe(heading);
-    fitObserver.observe(readout);
-    window.addEventListener('resize', fitCarousel);
 
     /* Full screen: the clicked card flies up to fill the screen; Back flies it home. */
     var closing = false;
@@ -735,6 +614,7 @@
       mediaImg.alt = 'Still for ' + d.title;
       sheet.querySelector('.sheet-code').textContent = d.code + ' · ' + d.n + ' / ' + N;
       sheet.querySelector('.sheet-meta').textContent = d.meta;
+      sheet.querySelector('.facts').hidden = !!d.placeholder;
       sheet.querySelector('.fact-year').textContent = d.year;
       sheet.querySelector('.fact-kind').textContent = d.kind;
       var watch = sheet.querySelector('.sheet-watch');
@@ -748,18 +628,16 @@
     function open(i) {
       var from = rectOf(i);
       openIdx = i;
-      pauseDrift();
       fill(i, false);
       sheet.hidden = false;
       page.inert = true;
-      hover = null;
       if (lenis) lenis.stop();
       document.documentElement.style.overflow = 'hidden';
       sheet.querySelector('.sheet-back').focus({ preventScroll: true });
       if (!gsap || reduce) return;
       var to = media.getBoundingClientRect();
       gsap.fromTo(media,
-        { x: from.left - to.left, y: from.top - to.top, scaleX: from.width / to.width, scaleY: from.height / to.height, transformOrigin: '0 0', borderRadius: 8 },
+        { x: from.left - to.left, y: from.top - to.top, scaleX: from.width / to.width, scaleY: from.height / to.height, transformOrigin: '0 0', borderRadius: 0 },
         { x: 0, y: 0, scaleX: 1, scaleY: 1, borderRadius: 10, duration: 0.6, ease: 'power3.inOut' });
       gsap.fromTo(sheetBg, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power2.out' });
       gsap.fromTo(sheet.querySelectorAll('[data-reveal]'), { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35, ease: 'power3.out', stagger: 0.04, delay: 0.35 });
@@ -776,8 +654,6 @@
       if (lenis) lenis.start();
       document.documentElement.style.overflow = '';
       cards[i].focus({ preventScroll: true });
-      pauseDrift();
-      kick();
     }
     function close() {
       var i = openIdx;
@@ -791,23 +667,25 @@
         var to = media.getBoundingClientRect();
         media.style.transform = transform;
       }
-      pos = target = i;
-      layout();
+      var destination = rectOf(i);
+      if (destination.bottom <= 0 || destination.top >= window.innerHeight) {
+        cards[i].scrollIntoView({ block: 'center', behavior: 'instant' });
+        if (lenis) lenis.reset();
+      }
       if (!gsap || reduce) { finishClose(i); return; }
       var from = rectOf(i);
       gsap.to(sheet.querySelectorAll('[data-reveal]'), { opacity: 0, duration: 0.15 });
       gsap.to(sheetBg, { opacity: 0, duration: 0.35, delay: 0.15, ease: 'power2.in' });
       gsap.to(media, {
         x: from.left - to.left, y: from.top - to.top, scaleX: from.width / to.width, scaleY: from.height / to.height,
-        transformOrigin: '0 0', borderRadius: 8, duration: 0.5, ease: 'power3.inOut',
+        transformOrigin: '0 0', borderRadius: 0, duration: 0.5, ease: 'power3.inOut',
         onComplete: function () { finishClose(i); }
       });
     }
     function step(dir) {
       if (N < 2 || openIdx == null || closing) return;
       returnClip(openIdx);
-      openIdx = mod(openIdx + dir);
-      centre(openIdx);
+      openIdx = (openIdx + dir + N) % N;
       fill(openIdx, true);
     }
     sheet.querySelector('.sheet-back').addEventListener('click', close);
@@ -819,8 +697,5 @@
       else if (e.key === 'ArrowRight') step(1);
     });
 
-    refreshActive();
-    fitCarousel();
-    kick();
   }
 })();
