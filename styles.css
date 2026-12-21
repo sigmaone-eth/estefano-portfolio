@@ -125,7 +125,7 @@ button { font: inherit; }
 .crosshair-on { cursor: none; }
 .work-head-title { display: flex; flex-direction: column; gap: 6px; }
 .work-head-title .mono-meta { font-size: 10px; }
-#work-title { margin: 0; font-weight: 700; font-size: clamp(24px, 4.5vw - 5pt, 75px); line-height: .9; letter-spacing: -.055em; }
+#work-title { margin: 0; font-weight: 700; font-size: clamp(31px, 5.85vw - 6.5pt, 98px); line-height: .9; letter-spacing: -.055em; }
 .work-head-side .cta-row { gap: 8px; }
 .work-head-side .pill { gap: 6px; min-height: 32px; padding: 0 13px; font-size: 13px; letter-spacing: .02em; }
 .cross { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
@@ -273,7 +273,7 @@ button { font: inherit; }
   .work-head { margin-right: calc(-1 * var(--gutter)); padding-right: var(--grid-inset, 56px); }
 }
 @media (max-height: 760px) {
-  #work-title { font-size: clamp(24px, min(4vw, 5.5vh), 42px); }
+  #work-title { font-size: clamp(31px, min(5.2vw, 7.15vh), 55px); }
 }
 .booking { display: grid; grid-template-columns: .95fr 1fr; gap: 20px 6vw; margin-bottom: clamp(20px, 2vw, 32px); }
 .booking h2 { margin: 0; font-size: clamp(38px, 5.4vw, 88px); line-height: .94; letter-spacing: -.055em; max-width: 14ch; text-wrap: balance; }
