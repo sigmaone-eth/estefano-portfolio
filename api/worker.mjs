@@ -17,9 +17,49 @@ function validSite({pieces, trail}) {
       && /^\d{4}$/.test(p.year) && (!p.description || typeof p.description === 'string' && p.description.length <= 800)
       && (!p.href || typeof p.href === 'string' && /^https:\/\/(www\.)?instagram\.com\/[^\s]+$/i.test(p.href)));
 }
+// Cloudflare Web Analytics, read through the GraphQL API. Days are UTC.
+const analyticsQuery = `query($account: string!, $filter: AccountRumPageloadEventsAdaptiveGroupsFilter_InputObject!) {
+  viewer { accounts(filter: { accountTag: $account }) {
+    total: rumPageloadEventsAdaptiveGroups(filter: $filter, limit: 1) { count sum { visits } }
+    days: rumPageloadEventsAdaptiveGroups(filter: $filter, limit: 100, orderBy: [date_ASC]) { count sum { visits } dimensions { date } }
+    referrers: rumPageloadEventsAdaptiveGroups(filter: $filter, limit: 8, orderBy: [sum_visits_DESC]) { sum { visits } dimensions { refererHost } }
+    countries: rumPageloadEventsAdaptiveGroups(filter: $filter, limit: 8, orderBy: [sum_visits_DESC]) { sum { visits } dimensions { countryName } }
+    devices: rumPageloadEventsAdaptiveGroups(filter: $filter, limit: 5, orderBy: [sum_visits_DESC]) { sum { visits } dimensions { deviceType } }
+  } }
+}`;
+async function readAnalytics(env, days, now) {
+  const midnight = new Date(now).setUTCHours(0,0,0,0);
+  const start = midnight - (days-1)*86400000;
+  const response = await fetch('https://api.cloudflare.com/client/v4/graphql',{
+    method:'POST',headers:{authorization:'Bearer '+env.CF_ANALYTICS_TOKEN,'content-type':'application/json'},
+    body:JSON.stringify({query:analyticsQuery,variables:{account:env.CF_ACCOUNT_ID,filter:{AND:[
+      {datetime_geq:new Date(start).toISOString(),datetime_leq:new Date(now).toISOString()},
+      {requestHost_in:env.SITE_HOSTS.split(',')}
+    ]}}})
+  });
+  const result = await response.json().catch(()=>null);
+  const data = result?.data?.viewer?.accounts?.[0];
+  if (!response.ok || !data || result.errors?.length) {
+    console.log('analytics', response.status, JSON.stringify(result?.errors ?? null).slice(0,500));
+    return null;
+  }
+  const visits = group => group?.sum?.visits ?? 0;
+  const list = (groups,key,blank) => groups.map(g=>({name:g.dimensions[key] || blank,visits:visits(g)})).filter(g=>g.visits);
+  const found = new Map(data.days.map(g=>[g.dimensions.date,g]));
+  return {
+    start, visits:visits(data.total[0]), views:data.total[0]?.count ?? 0,
+    days:Array.from({length:days},(_,i)=>{
+      const date = new Date(start+i*86400000).toISOString().slice(0,10);
+      return {date,visits:visits(found.get(date)),views:found.get(date)?.count ?? 0};
+    }),
+    referrers:list(data.referrers,'refererHost','Direct or unknown'),
+    countries:list(data.countries,'countryName','Unknown'),
+    devices:list(data.devices,'deviceType','Unknown')
+  };
+}
 export default {
   async fetch(req, env) {
-    const {pathname, hostname, origin} = new URL(req.url);
+    const {pathname, hostname, origin, searchParams} = new URL(req.url);
     // The studio lives at estefano.design/admin/ and calls this Worker through /admin/api/.
     const path = pathname.startsWith('/admin/api/') ? pathname.slice(10) : pathname;
     const method = req.method;
@@ -112,6 +152,15 @@ export default {
       await sql('DELETE FROM sessions WHERE hash=?',hash).run();
       headers.set('Set-Cookie','__Host-portfolio=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0');
       return json({ok:true});
+    }
+    if (path === '/analytics' && method === 'GET') {
+      if (!env.CF_ANALYTICS_TOKEN) return json({configured:false});
+      const days = [7,30,90].find(n=>n === Number(searchParams.get('days'))) || 7;
+      const stats = await readAnalytics(env,days,now).catch(()=>null);
+      if (!stats) return fail('Cloudflare analytics did not respond. Try again in a minute.',502);
+      const {start,...rest} = stats;
+      const {total} = await sql('SELECT COUNT(*) AS total FROM inbox WHERE created>=?',start).first();
+      return json({configured:true,...rest,inquiries:total});
     }
     if (path === '/inbox' && method === 'GET') return json((await sql('SELECT * FROM inbox ORDER BY created DESC').all()).results);
     if (path === '/inbox' && method === 'POST' && ['Read','Archived','New'].includes(body.state)) {

@@ -20,7 +20,7 @@ async function fixture(t) {
   const publicTrail = async()=> (await (await request('/site',null,false)).json()).trail;
   const studio = async()=> (await (await request('/studio')).json());
   t.after(()=>db.close());
-  return {request,studio,publicTrail};
+  return {request,studio,publicTrail,env};
 }
 
 test('work visibility survives edits and restores original ordering', async t=>{
@@ -87,4 +87,30 @@ test('studio works under /admin/api and the old address forwards to the domain',
   }
   const foreign = new Request('https://estefano.design/admin/api/login',{method:'POST',headers:{origin:'https://evil.test','content-type':'application/json'},body:'{}'});
   assert.equal((await worker.fetch(foreign,{})).status,403);
+});
+
+test('analytics stays private, fills empty days and reports failures', async t=>{
+  const {request,env} = await fixture(t);
+  assert.equal((await request('/admin/api/analytics',null,false)).status,401);
+  assert.deepEqual(await (await request('/admin/api/analytics')).json(),{configured:false});
+  Object.assign(env,{CF_ANALYTICS_TOKEN:'token',CF_ACCOUNT_ID:'account',SITE_HOSTS:'estefano.design,www.estefano.design'});
+  const today = new Date().toISOString().slice(0,10);
+  const group = (visits,dimensions) => ({count:visits*2,sum:{visits},dimensions});
+  let sent, status = 200;
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    sent = JSON.parse(options.body).variables;
+    return Response.json({data:{viewer:{accounts:[{total:[group(5)],days:[group(5,{date:today})],
+      referrers:[group(3,{refererHost:'instagram.com'}),group(2,{refererHost:''}),group(0,{refererHost:'estefano.design'})],
+      countries:[group(5,{countryName:'EC'})],devices:[group(5,{deviceType:'mobile'})]}]}}},{status});
+  });
+  const data = await (await request('/admin/api/analytics?days=30')).json();
+  assert.equal(data.days.length,30);
+  assert.deepEqual(data.days.at(-1),{date:today,visits:5,views:10});
+  assert.equal(data.days[0].visits,0);
+  assert.deepEqual([data.visits,data.views,data.inquiries],[5,10,0]);
+  assert.deepEqual(data.referrers,[{name:'instagram.com',visits:3},{name:'Direct or unknown',visits:2}]);
+  assert.deepEqual(sent.filter.AND[1].requestHost_in,['estefano.design','www.estefano.design']);
+  assert.equal((await (await request('/admin/api/analytics?days=999')).json()).days.length,7);
+  status = 500;
+  assert.equal((await request('/admin/api/analytics')).status,502);
 });

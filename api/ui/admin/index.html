@@ -8,7 +8,7 @@
 <form id="login" hidden><h1>Sign in</h1><label>Admin password<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Sign in</button></form>
 <p role="status"></p>
 <main hidden>
-<nav><button data-tab="work">Work</button><button data-tab="trail">Portrait trail</button><button data-tab="inbox">Inquiries</button></nav>
+<nav><button data-tab="work">Work</button><button data-tab="trail">Portrait trail</button><button data-tab="inbox">Inquiries</button><button data-tab="analytics">Analytics</button></nav>
 <section id="work">
 <div class="bar publish-bar"><h1>Work</h1><button class="primary" id="publish-work" type="button">Publish work</button></div>
 <aside><button id="add">＋ New piece</button><small id="work-count"></small><div id="list"></div></aside>
@@ -32,4 +32,5 @@
 <label>Add photos<input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
 <strong id="trail-count" aria-live="polite"></strong><div id="thumbs"></div></section>
 <section id="inbox" hidden><div class="bar"><h1>Inquiries</h1><button id="archived">Show archived</button><button id="refresh">Refresh</button></div><div id="requests"></div></section>
+<section id="analytics" hidden><div class="bar"><h1>Analytics</h1><div class="ranges" role="group" aria-label="Period"><button data-days="7" aria-pressed="true">7 days</button><button data-days="30" aria-pressed="false">30 days</button><button data-days="90" aria-pressed="false">90 days</button></div></div><div id="stats"></div></section>
 </main></body></html>
