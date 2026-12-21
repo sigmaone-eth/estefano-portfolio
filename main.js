@@ -72,8 +72,9 @@
   (function cursorGrid() {
     var cv = document.querySelector('.grid-canvas');
     if (!cv) return;
-    var ctx = cv.getContext('2d'), size = 56, w = 0, h = 0, active = {}, looping = false;
+    var ctx = cv.getContext('2d'), size = 56, w = 0, h = 0, radius = size * 3.5;
     var portrait = document.querySelector('.face-panel'), gridTop = 0;
+    var x = 0, y = 0, lastMove = 0, frame = 0;
     var workButtonRow = document.querySelector('.hero-copy .cta-row');
     function alignGrid() {
       var portraitTop = portrait.getBoundingClientRect().top;
@@ -85,36 +86,37 @@
         var shift = Math.ceil(bottom / size) * size - bottom;
         workButtonRow.style.transform = 'translateY(' + shift + 'px)';
       }
-      active = {};
-      draw();
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      ctx.clearRect(0, 0, w, h);
     }
     function draw() {
-      var sy = window.scrollY - gridTop;
+      frame = 0;
       ctx.clearRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(242,239,233,.05)';
-      ctx.lineWidth = 1;
+      var age = performance.now() - lastMove;
+      if (age >= 800) return;
+
+      // Keep the lines anchored to the page as the cursor reveals them.
+      var top = gridTop - window.scrollY;
+      var leftLine = Math.ceil((x - radius) / size) * size;
+      var topLine = Math.ceil((y - radius - top) / size) * size + top;
+      var ink = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      ink.addColorStop(0, 'rgba(' + color.accentRgb + ', .42)');
+      ink.addColorStop(.45, 'rgba(' + color.accentRgb + ', .16)');
+      ink.addColorStop(1, 'rgba(' + color.accentRgb + ', 0)');
+      ctx.globalAlpha = Math.pow(clamp((800 - age) / 700, 0, 1), 2);
+      ctx.strokeStyle = ink;
       ctx.beginPath();
-      for (var x = 0; x <= w; x += size) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, h); }
-      for (var y = -((sy % size + size) % size); y <= h; y += size) { ctx.moveTo(0, y + .5); ctx.lineTo(w, y + .5); }
+      for (var col = leftLine; col <= x + radius; col += size) {
+        ctx.moveTo(col + .5, y - radius);
+        ctx.lineTo(col + .5, y + radius);
+      }
+      for (var row = topLine; row <= y + radius; row += size) {
+        ctx.moveTo(x - radius, Math.round(row) + .5);
+        ctx.lineTo(x + radius, Math.round(row) + .5);
+      }
       ctx.stroke();
-      for (var key in active) {
-        var p = key.split(','), cx = +p[0] * size, cy = +p[1] * size - sy, a = active[key];
-        if (cy < -size || cy > h) continue;
-        ctx.fillStyle = 'rgba(' + color.accentRgb + ', ' + (a * 0.07).toFixed(3) + ')';
-        ctx.fillRect(cx + 1, cy + 1, size - 1, size - 1);
-        ctx.strokeStyle = 'rgba(' + color.accentRgb + ', ' + (a * 0.55).toFixed(3) + ')';
-        ctx.strokeRect(cx + .5, cy + .5, size, size);
-      }
-    }
-    function loop() {
-      var any = false;
-      for (var key in active) {
-        active[key] *= reduce ? 0 : 0.93;
-        if (active[key] < 0.02) delete active[key]; else any = true;
-      }
-      draw();
-      looping = any;
-      if (any) requestAnimationFrame(loop);
+      frame = requestAnimationFrame(draw);
     }
     function resize() {
       w = window.innerWidth;
@@ -128,15 +130,13 @@
     resize();
     new ResizeObserver(alignGrid).observe(document.querySelector('.hero-copy'));
     window.addEventListener('resize', resize);
-    window.addEventListener('scroll', function () { if (!looping) draw(); }, { passive: true });
-    if (canHover) {
-      window.addEventListener('mousemove', function (e) {
-        var c = Math.floor(e.clientX / size), r = Math.floor((e.clientY + window.scrollY - gridTop) / size);
-        for (var dc = -1; dc <= 1; dc++) for (var dr = -1; dr <= 1; dr++) {
-          var k = (c + dc) + ',' + (r + dr);
-          active[k] = Math.max(active[k] || 0, dc === 0 && dr === 0 ? 1 : 0.3);
-        }
-        if (!looping) { looping = true; requestAnimationFrame(loop); }
+    if (canHover && !reduce) {
+      window.addEventListener('pointermove', function (e) {
+        if (e.pointerType === 'touch') return;
+        x = e.clientX;
+        y = e.clientY;
+        lastMove = performance.now();
+        if (!frame) frame = requestAnimationFrame(draw);
       }, { passive: true });
     }
   })();
