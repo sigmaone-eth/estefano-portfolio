@@ -52,6 +52,7 @@ button { font: inherit; }
 .magnet { display: inline-flex; padding: 14px; margin: -14px; }
 
 /* Header */
+.progress-banner { display: flex; align-items: center; justify-content: center; min-height: 36px; margin: 0; padding: 6px var(--gutter); background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 700; line-height: 1.2; text-align: center; }
 .site-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 18px var(--gutter); border-bottom: 1px solid var(--line); }
 .nav { display: flex; gap: 24px; font-size: clamp(16px, 1.33vw, 22px); letter-spacing: -.02em; }
 .nav a { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
@@ -63,9 +64,10 @@ button { font: inherit; }
 .hero { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); align-items: center; gap: clamp(32px, 4vw, 64px); padding: clamp(20px, min(5vw, 5vh), 72px) var(--gutter) clamp(48px, 6vw, 88px); padding-top: clamp(20px, min(5vw, 5svh), 72px); }
 .hero-copy { --bio-increase: 2pt; display: flex; flex-direction: column; gap: clamp(18px, min(4vw, 3.5vh), 56px); gap: clamp(18px, min(4vw, 3.5svh), 56px); padding-bottom: 8px; }
 
-/* The 81px header plus 31px lands on the second 56px grid line. */
+/* The 36px banner, 61px header and 15px land on the second 56px grid line. */
 @media (min-width: 1024px) {
-  .hero { padding-top: 31px; }
+  .site-header { padding-block: 8px; }
+  .hero { padding-top: 15px; }
   /* Move the whole square by one grid cell, limited by the space to the right. */
   .face-panel {
     align-self: start;
