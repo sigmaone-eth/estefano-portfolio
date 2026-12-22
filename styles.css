@@ -49,7 +49,6 @@ button { font: inherit; }
 .round-ghost { border: 0; width: 44px; height: 44px; }
 .sheet-nav .round-accent { width: 44px; height: 44px; }
 .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
-.magnet { display: inline-flex; padding: 14px; margin: -14px; }
 
 /* Header */
 .progress-banner { display: flex; align-items: center; justify-content: center; min-height: 36px; margin: 0; padding: 6px var(--gutter); background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 700; line-height: 1.2; text-align: center; }
@@ -75,6 +74,9 @@ button { font: inherit; }
   }
 }
 .hero-copy .cta-row { margin-top: -8px; }
+.hero-copy .pill { position: relative; gap: 6px; min-height: 34px; padding: 0 11px; font-size: 11px; letter-spacing: .02em; }
+/* Keeps a 44px tap area around the small button. */
+.hero-copy .pill::after { content: ""; position: absolute; inset: -5px 0; }
 @media (min-width: 1060px) {
   .hero { grid-template-columns: 1fr 1.18fr; }
 }

@@ -71,19 +71,6 @@
     });
   }
 
-  /* ---------------------------------------------------------------- Magnet buttons */
-  if (canHover && !reduce && gsap) {
-    document.querySelectorAll('.magnet').forEach(function (el) {
-      el.addEventListener('mousemove', function (e) {
-        var r = el.getBoundingClientRect();
-        gsap.to(el, { x: (e.clientX - (r.left + r.width / 2)) * 0.25, y: (e.clientY - (r.top + r.height / 2)) * 0.35, duration: 0.4, ease: 'power3.out', overwrite: true });
-      });
-      el.addEventListener('mouseleave', function () {
-        gsap.to(el, { x: 0, y: 0, duration: 0.5, ease: 'power3.out', overwrite: true });
-      });
-    });
-  }
-
   /* ---------------------------------------------------------------- Cursor grid */
   (function cursorGrid() {
     var cv = document.querySelector('.grid-canvas');
@@ -95,7 +82,7 @@
     function alignGrid() {
       var portraitTop = portrait.getBoundingClientRect().top;
       gridTop = (portraitTop + window.scrollY) % size;
-      // Align the resting button without moving the bio or its magnetic hover target.
+      // Align the resting button without moving the bio.
       workButtonRow.style.transform = '';
       if (window.matchMedia('(min-width: 1060px)').matches) {
         var bottom = workButtonRow.getBoundingClientRect().bottom - portraitTop;
