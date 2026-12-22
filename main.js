@@ -97,7 +97,7 @@
       gridTop = (portraitTop + window.scrollY) % size;
       // Align the resting button without moving the bio or its magnetic hover target.
       workButtonRow.style.transform = '';
-      if (window.matchMedia('(min-width: 1024px)').matches) {
+      if (window.matchMedia('(min-width: 1060px)').matches) {
         var bottom = workButtonRow.getBoundingClientRect().bottom - portraitTop;
         var shift = Math.ceil(bottom / size) * size - bottom;
         workButtonRow.style.transform = 'translateY(' + shift + 'px)';

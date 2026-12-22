@@ -65,7 +65,7 @@ button { font: inherit; }
 .hero-copy { --bio-increase: 2pt; display: flex; flex-direction: column; gap: clamp(18px, min(4vw, 3.5vh), 56px); gap: clamp(18px, min(4vw, 3.5svh), 56px); padding-bottom: 8px; }
 
 /* The 36px banner, 61px header and 15px land on the second 56px grid line. */
-@media (min-width: 1024px) {
+@media (min-width: 1060px) {
   .site-header { padding-block: 8px; }
   .hero { padding-top: 15px; }
   /* Move the whole square by one grid cell, limited by the space to the right. */
@@ -79,8 +79,8 @@ button { font: inherit; }
   .hero { grid-template-columns: 1fr 1.18fr; }
 }
 .face-panel { --panel-size: min(100%, 720px, max(360px, 100svh - 140px)); position: relative; justify-self: start; width: var(--panel-size); aspect-ratio: 1; background: var(--hero); overflow: hidden; border-radius: 4px; cursor: crosshair; }
-@media (max-width: 1023px) {
-  .hero { row-gap: 24px; }
+@media (max-width: 1059.98px) {
+  .hero { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
   .hero-copy .cta-row { margin-top: -4px; }
   .face-panel { justify-self: center; width: min(100%, 720px); }
 }
@@ -116,7 +116,6 @@ button { font: inherit; }
 /* Services */
 .services { border-top: 1px solid var(--line); padding: clamp(32px, 4vw, 56px) var(--gutter) clamp(44px, 5.5vw, 80px); }
 .services-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: clamp(20px, 2.5vw, 36px); }
-.services-head .mono-meta { font-size: 10px; }
 #services-title { margin: 0; font-weight: 700; font-size: clamp(31px, 5.85vw - 6.5pt, 98px); line-height: .9; letter-spacing: -.055em; }
 .services-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .services-list li {
