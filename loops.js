@@ -11,6 +11,7 @@ function createLoop(container, piece) {
   let blocked = false;
   let timer = 0;
   let hd = null;
+  let sound = false;
 
   function clearTimer() {
     if (!timer) return;
@@ -34,6 +35,12 @@ function createLoop(container, piece) {
   }
   function activeEl() {
     return hd && !hd.hidden ? hd : clip;
+  }
+  // Only the visible player is ever audible.
+  function applySound() {
+    const target = activeEl();
+    clip.muted = !(sound && target === clip);
+    if (hd) hd.muted = !(sound && target === hd);
   }
   function retry() {
     clearTimer();
@@ -75,6 +82,7 @@ function createLoop(container, piece) {
         el.currentTime = clip.currentTime % el.duration;
       }
       el.hidden = false;
+      applySound();
       el.play().then(() => {
         if (hd === el) clip.pause();
       }, () => {});
@@ -86,6 +94,11 @@ function createLoop(container, piece) {
   }
 
   return {
+    sound(on) {
+      sound = on;
+      applySound();
+      if (on) retry();
+    },
     show(visible, delay) {
       wanted = visible && !document.hidden;
       clearTimer();

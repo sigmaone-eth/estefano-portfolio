@@ -17,14 +17,21 @@
 <button type="button" id="toggle-work"></button>
 <small>Publish work to apply changes. Direct file links remain public.</small>
 </div><div class="frame"><img alt=""><video muted loop playsinline controls hidden></video></div>
-<label>Video loop<input type="file" name="clip" accept="video/mp4"></label>
-<small>Web-ready H.264 MP4, up to 20 MB. Use a silent export. Uploaded files are public. Gallery tiles crop to fit and the viewer shows the full frame. The first frame becomes the cover.</small></div>
+<label>Gallery video<input type="file" name="clip" accept="video/mp4"></label>
+<small>Web-ready H.264 MP4, up to 20 MB. Uploaded files are public. Gallery tiles crop to fit and the viewer shows the full frame. The first frame becomes the cover.</small>
+<label>Full-screen video (optional)<input type="file" name="clipHd" accept="video/mp4"></label>
+<small id="hd-note"></small>
+<label class="check"><input type="checkbox" name="sound">Show a sound button</label>
+<small>For audio reactive work. The full-screen video needs an audio track. Videos always start muted.</small></div>
 <div><label>Title<input name="title" maxlength="80" required></label>
 <div class="pair"><label>Format<input name="kind" maxlength="32" required></label><label>Year<input name="year" pattern="[0-9]{4}" required></label></div>
+<label>Section<select name="section"><option value="">Automatic (from the format)</option><option>Web development</option><option>Visuals</option><option>Audio reactive</option><option>Hand tracking</option><option>Interactive</option><option>Live exhibitions</option></select></label>
 <label>About this piece<textarea rows="4" name="description" maxlength="800"></textarea></label>
-<label>Instagram link<input type="url" name="href" placeholder="https://www.instagram.com/…"></label>
+<label>Link<input type="url" name="href" maxlength="300" pattern="https://.*" placeholder="https://…"></label>
+<small>Instagram links show a button. Any other website shows as a Link row under Format.</small>
 <label>Gallery size<select name="featured"><option value="auto">Automatic</option><option value="large">Featured (large)</option></select></label>
 <label>Position<select name="position"></select></label>
+<small>Pieces are grouped by section. Position sets the order inside each one.</small>
 <button type="button" id="keep">Keep edits</button>
 <small>Keep edits to work on another piece before publishing. Drafts stay in this tab until you reload.</small></div></form>
 </section>

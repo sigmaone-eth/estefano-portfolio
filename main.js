@@ -348,6 +348,29 @@
         nextStudy += 1;
       }
     }
+    // Each piece's Format decides its section, so the studio's existing field controls the grouping.
+    var GROUPS = [
+      // First, so web work wins over the other words: "Interactive website" stays here.
+      { title: 'Web development', match: /\bweb/i },
+      { title: 'Visuals' },
+      { title: 'Audio reactive', match: /audio|sound|music/i },
+      { title: 'Hand tracking', match: /hand|gesture/i },
+      { title: 'Interactive', match: /interactive|lidar|sensor|kinect/i },
+      { title: 'Live exhibitions', match: /exhibition|\blive\b|event/i }
+    ];
+    function isWeb(piece) { return groupOf(piece) === 0; }
+    function groupOf(piece) {
+      // A section picked in the studio wins over the guess from the format.
+      var picked = GROUPS.findIndex(function (g) { return g.title === piece.section; });
+      if (picked !== -1) return picked;
+      var kind = piece.kind || '';
+      var found = GROUPS.findIndex(function (g) { return g.match && g.match.test(kind); });
+      return found === -1 ? 1 : found; // anything else is Visuals
+    }
+    // Sort by section first so Previous and Next follow the order on the page.
+    pieces = GROUPS.reduce(function (sorted, g, index) {
+      return sorted.concat(pieces.filter(function (piece) { return groupOf(piece) === index; }));
+    }, []);
     var PIECES = pieces.map(function (d, i) {
       d.n = String(i + 1).padStart(2, '0');
       var initials = d.title.replace(/[^A-Za-z0-9 ]/g, '').split(' ').map(function (w) { return w.charAt(0); }).join('').toUpperCase();
@@ -427,10 +450,30 @@
       return b;
     });
 
-    // Keep catalog order. Leave two pairs instead of a trio and a lone tile.
-    for (var start = 0; start < N;) {
-      var remaining = N - start;
-      var count = remaining === 4 || (N === 8 && start === 0) ? 2 : Math.min(3, remaining);
+    var sections = GROUPS.map(function (g, index) {
+      return { title: g.title, count: PIECES.filter(function (d) { return groupOf(d) === index; }).length };
+    }).filter(function (s) { return s.count; });
+    var first = 0;
+    sections.forEach(function (s, index) {
+      var section = document.createElement('section');
+      section.className = 'gallery-group';
+      if (sections.length > 1) {
+        var heading = document.createElement('h3');
+        heading.className = 'gallery-title';
+        heading.id = 'gallery-group-' + index;
+        heading.textContent = s.title;
+        section.setAttribute('aria-labelledby', heading.id);
+        section.appendChild(heading);
+      }
+      layRows(section, first, first + s.count);
+      wall.appendChild(section);
+      first += s.count;
+    });
+
+    // Keep catalog order within a section. Leave two pairs instead of a trio and a lone tile.
+    function layRows(section, start, end) { while (start < end) {
+      var remaining = end - start;
+      var count = remaining === 4 ? 2 : Math.min(3, remaining);
       var feature = -1;
       for (var j = 0; j < count; j++) {
         if (!PIECES[start + j].featured) continue;
@@ -440,14 +483,16 @@
       var group = document.createElement('div');
       group.className = 'gallery-row';
       group.dataset.count = count;
+      // A lone website tile is a grid of its own, so show all of it.
+      group.classList.toggle('whole', count === 1 && isWeb(PIECES[start]));
       for (var k = 0; k < count; k++) {
         var card = cards[start + k];
         card.classList.toggle('featured', k === feature);
         group.appendChild(card);
       }
-      wall.appendChild(group);
+      section.appendChild(group);
       start += count;
-    }
+    } }
 
     /* Full screen: the clicked card flies up to fill the screen; Back flies it home. */
     var closing = false;
@@ -455,26 +500,44 @@
     function returnClip(i) {
       if (loops.has(i)) loops.get(i).move(cards[i].querySelector('.card-media'), false);
     }
+    var soundBtn = sheet.querySelector('.sheet-sound');
+    function setSound(on) {
+      if (openIdx != null && loops.has(openIdx)) loops.get(openIdx).sound(on);
+      soundBtn.setAttribute('aria-pressed', String(on));
+      soundBtn.textContent = on ? 'Sound on' : 'Sound off';
+    }
+    soundBtn.addEventListener('click', function () { setSound(soundBtn.getAttribute('aria-pressed') !== 'true'); });
     function fill(i, animate) {
       sheet.scrollTop = 0;
       var d = PIECES[i];
       mediaImg.src = d.img;
       media.classList.toggle('with-video', !!d.video);
       media.classList.toggle('study', !!d.studyVideo);
+      sheet.classList.toggle('wide', isWeb(d));
       if (loops.has(i)) loops.get(i).move(media, true);
       syncLoops();
+      setSound(false);
+      soundBtn.hidden = !(d.sound && d.video);
       var desc = sheet.querySelector('.sheet-desc');
       desc.textContent = d.description || '';
       desc.hidden = !d.description;
       mediaImg.alt = 'Still for ' + d.title;
       sheet.querySelector('.sheet-code').textContent = d.code + ' · ' + d.n + ' / ' + N;
       sheet.querySelector('.sheet-meta').textContent = d.meta;
-      sheet.querySelector('.facts').hidden = !d.year && !d.kind;
+      // Instagram gets the button; any other address gets its own row in the details.
+      var site = d.href && !/^https:\/\/(www\.)?instagram\.com\//i.test(d.href);
+      sheet.querySelector('.facts').hidden = !d.year && !d.kind && !site;
+      var link = sheet.querySelector('.fact-link');
+      link.hidden = !site;
+      if (site) {
+        link.querySelector('a').href = d.href;
+        link.querySelector('a').textContent = new URL(d.href).hostname.replace(/^www\./, '') + ' ↗';
+      }
       sheet.querySelector('.fact-year').textContent = d.year || '';
       sheet.querySelector('.fact-kind').textContent = d.kind || '';
       var watch = sheet.querySelector('.sheet-watch');
-      watch.hidden = !d.href;
-      if (d.href) watch.href = d.href;
+      watch.hidden = !d.href || site;
+      if (!watch.hidden) watch.href = d.href;
       flicker(sheet.querySelector('.sheet-title'), d.title);
       flicker(sheet.querySelector('.sheet-nav-title'), d.title);
       if (animate && gsap && !reduce) gsap.fromTo(mediaImg, { opacity: 0.4, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.3, ease: 'power3.out' });
@@ -514,6 +577,7 @@
       var i = openIdx;
       if (i == null || closing) return;
       closing = true;
+      setSound(false);
       if (gsap) {
         gsap.killTweensOf([media, sheetBg, ...sheet.querySelectorAll('[data-reveal]')]);
         // Measure the resting box without losing an in-progress opening transform.
@@ -539,6 +603,7 @@
     }
     function step(dir) {
       if (N < 2 || openIdx == null || closing) return;
+      setSound(false);
       returnClip(openIdx);
       openIdx = (openIdx + dir + N) % N;
       fill(openIdx, true);

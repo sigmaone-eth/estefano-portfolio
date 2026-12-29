@@ -16,6 +16,7 @@ nav{margin:10px 0 36px}nav button{background:transparent;border:0;border-radius:
 .publish-bar h1{margin:0 auto 0 0}
 button:disabled{opacity:.55;cursor:default}
 #keep{margin-bottom:8px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:0}.check input{width:20px;height:20px;margin:0;accent-color:#ff713c}
 #work,#editor{display:grid;grid-template-columns:1fr 2.9fr;gap:4vw}
 #work{row-gap:0}
 #editor{grid-template-columns:1fr 1.1fr}

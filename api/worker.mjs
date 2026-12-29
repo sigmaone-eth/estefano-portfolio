@@ -5,17 +5,26 @@ async function digest(text) {
   return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2,'0')).join('');
 }
 const mediaPath = /^\/media\/[0-9a-f-]{36}\.(jpg|mp4)$/;
-const original = /^assets\/work\/(0[1-9]|10)\.jpg$/;
+// Files published with the site itself.
+const siteFile = /^assets\/work\/[\w-]+\.(jpg|mp4)$/;
+const sections = ['Web development','Visuals','Audio reactive','Hand tracking','Interactive','Live exhibitions'];
+function webLink(value) {
+  if (typeof value !== 'string' || value.length > 300 || /\s/.test(value)) return false;
+  try { return new URL(value).protocol === 'https:'; } catch { return false; }
+}
 function validSite({pieces, trail}) {
-  const image = value => typeof value === 'string' && (original.test(value) || (mediaPath.test(value) && value.endsWith('.jpg')));
+  const file = (value,type) => typeof value === 'string' && value.endsWith(type) && (siteFile.test(value) || mediaPath.test(value));
+  const image = value => file(value,'.jpg');
+  const flag = value => value === undefined || typeof value === 'boolean';
   return Array.isArray(trail) && trail.length <= 30 && trail.every(item => image(item?.url) && typeof item.hidden === 'boolean')
     && Array.isArray(pieces) && pieces.length >= 3 && pieces.length <= 60
-    && pieces.every(p => (p.hidden === undefined || typeof p.hidden === 'boolean')
-      && (p.featured === undefined || typeof p.featured === 'boolean') && image(p.img) && (!p.video || (mediaPath.test(p.video) && p.video.endsWith('.mp4')))
+    && pieces.every(p => [p.hidden,p.featured,p.sound,p.studyVideo,p.placeholder].every(flag)
+      && image(p.img) && (!p.video || file(p.video,'.mp4')) && (!p.videoHd || p.video && file(p.videoHd,'.mp4'))
+      && (!p.section || sections.includes(p.section))
       && typeof p.title === 'string' && p.title.trim() && p.title.length <= 80
       && typeof p.kind === 'string' && p.kind.trim() && p.kind.length <= 32
       && /^\d{4}$/.test(p.year) && (!p.description || typeof p.description === 'string' && p.description.length <= 800)
-      && (!p.href || typeof p.href === 'string' && /^https:\/\/(www\.)?instagram\.com\/[^\s]+$/i.test(p.href)));
+      && (!p.href || webLink(p.href)));
 }
 // Cloudflare Web Analytics, read through the GraphQL API. Days are UTC.
 const analyticsQuery = `query($account: string!, $filter: AccountRumPageloadEventsAdaptiveGroupsFilter_InputObject!) {
@@ -83,7 +92,7 @@ export default {
     if (method === 'GET' && path.startsWith('/admin/')) {
       const asset = await env.UI.fetch(req);
       const response = new Response(asset.body,asset);
-      response.headers.set('Content-Security-Policy', "default-src 'self'; connect-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; form-action 'none'; base-uri 'none'; img-src 'self' blob: https://estefano.design https://sigmaone-eth.github.io; media-src 'self' blob:");
+      response.headers.set('Content-Security-Policy', "default-src 'self'; connect-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; form-action 'none'; base-uri 'none'; img-src 'self' blob: https://estefano.design https://sigmaone-eth.github.io; media-src 'self' blob: https://estefano.design");
       response.headers.set('Cache-Control','no-store');
       return response;
     }
@@ -169,7 +178,7 @@ export default {
     }
     if (path === '/site' && method === 'POST') {
       if (Array.isArray(body.trail) && body.trail.some(item=>typeof item === 'string')) return fail('Reload the editor before publishing.',409);
-      if (!validSite(body)) return fail('Check the project fields and Instagram URL.');
+      if (!validSite(body)) return fail('Check the project fields and link.');
       const updated = await sql('UPDATE site SET content=?, revision=revision+1 WHERE id=1 AND revision=? RETURNING revision',JSON.stringify({pieces:body.pieces,trail:body.trail}),body.revision).first();
       return updated ? json(updated) : fail('The collection has changed. Reload before saving.',409);
     }

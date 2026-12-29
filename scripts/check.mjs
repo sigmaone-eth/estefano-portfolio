@@ -29,7 +29,7 @@ const catalog = JSON.parse(read("pieces.js").trim().slice("window.portfolioPiece
 if (!catalog.length) problems.push("empty portfolio");
 for (const piece of catalog) {
   if (!piece.title || !piece.img) problems.push("missing title or cover");
-  for (const asset of [piece.img, piece.video].filter(Boolean)) {
+  for (const asset of [piece.img, piece.video, piece.videoHd].filter(Boolean)) {
     if (!existsSync(join(root, asset))) problems.push("missing media: " + asset);
   }
 }

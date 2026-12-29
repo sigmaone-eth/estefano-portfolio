@@ -114,3 +114,20 @@ test('analytics stays private, fills empty days and reports failures', async t=>
   status = 500;
   assert.equal((await request('/admin/api/analytics')).status,502);
 });
+
+test('pieces accept sections, website links, sound and full-screen video', async t=>{
+  const {request,studio} = await fixture(t);
+  const save = async change=>{
+    const draft = await studio();
+    Object.assign(draft.pieces[0],change);
+    return (await request('/site',draft)).status;
+  };
+  const good = {section:'Web development',href:'https://nooreuniverse.com/',sound:true,studyVideo:true,
+    img:'assets/work/noore-studios-hd.jpg',video:'assets/work/noore-studios-grid.mp4',videoHd:'/media/12345678-1234-1234-1234-123456789abc.mp4'};
+  assert.equal(await save(good),200);
+  const [piece] = (await (await request('/site',null,false)).json()).pieces;
+  for (const key in good) assert.equal(piece[key],good[key]);
+  for (const bad of [{section:'Other'},{href:'javascript:alert(1)'},{href:'http://example.com'},{href:'https://a b.com'},{sound:'yes'},
+    {videoHd:'https://example.com/a.mp4'},{videoHd:'assets/work/../x.mp4'},{video:'',videoHd:good.videoHd},{img:'assets/work/a.mp4'}])
+    assert.equal(await save(bad),400,JSON.stringify(bad));
+});
