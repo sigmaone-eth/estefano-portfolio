@@ -1,4 +1,5 @@
-// Keep one lightweight decoder per card and upgrade to Full HD only while fullscreen.
+// One decoder per card. Tiles too big for the light file play Full HD in the gallery too;
+// the rest upgrade only while fullscreen. Phones and data saver always start light.
 function createLoop(container, piece) {
   const clip = document.createElement('video');
   clip.loop = clip.muted = clip.defaultMuted = clip.playsInline = true;
@@ -13,6 +14,15 @@ function createLoop(container, piece) {
   let hd = null;
   let sound = false;
 
+  let gallerySrc = '';
+  function pickSrc() {
+    if (gallerySrc) return gallerySrc;
+    const box = container.getBoundingClientRect();
+    const pixels = Math.max(box.width, box.height * 16 / 9) * (window.devicePixelRatio || 1);
+    const light = window.innerWidth < 768 || navigator.connection?.saveData;
+    gallerySrc = piece.videoHd && !light && pixels > 800 ? piece.videoHd : piece.video;
+    return gallerySrc;
+  }
   function clearTimer() {
     if (!timer) return;
     clearTimeout(timer);
@@ -46,7 +56,7 @@ function createLoop(container, piece) {
     clearTimer();
     const target = activeEl();
     if (!wanted || document.hidden || target.error) return;
-    if (!target.src) target.src = target === hd ? piece.videoHd : piece.video;
+    if (!target.src) target.src = target === hd ? piece.videoHd : pickSrc();
     const playing = target.play();
     if (!playing || !playing.then) return;
     playing.then(disarm, (err) => {
@@ -63,11 +73,22 @@ function createLoop(container, piece) {
     clip.currentTime = 0;
     retry();
   };
-  clip.onerror = () => { clearTimer(); disarm(); clip.hidden = true; };
+  clip.onerror = () => {
+    clearTimer();
+    // If Full HD fails, fall back to the light file before giving up.
+    if (gallerySrc && gallerySrc !== piece.video) {
+      gallerySrc = piece.video;
+      clip.src = gallerySrc;
+      if (wanted) retry();
+      return;
+    }
+    disarm();
+    clip.hidden = true;
+  };
   clip.onplaying = () => { if (!wanted || document.hidden || (hd && !hd.hidden)) clip.pause(); };
 
   function mountHd(parent) {
-    if (!piece.videoHd || hd) return;
+    if (!piece.videoHd || hd || clip.src && gallerySrc === piece.videoHd) return;
     const el = document.createElement('video');
     el.loop = el.muted = el.defaultMuted = el.playsInline = true;
     el.preload = 'auto';
