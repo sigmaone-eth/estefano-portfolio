@@ -274,6 +274,10 @@
         lab.textContent = 'W ' + Math.round(bw) + ' × H ' + Math.round(bh);
         var labelY = trigger === head ? by + bh + pad + 6 : by - pad - 6 - lab.offsetHeight;
         var s = place(bx - pad, labelY, by - pad - 6);
+        // No room above or below in a slim strip: read out beside the box instead.
+        if (trigger === head && labelY + lab.offsetHeight > head.offsetHeight - 4 && by - pad - 6 - lab.offsetHeight < 4) {
+          s = { x: bx + bw + pad + 10, y: by + (bh - lab.offsetHeight) / 2 };
+        }
         to(lab, { x: s.x, y: s.y, opacity: 1 });
       } else {
         to(H, { y: p.y, opacity: 1 });
@@ -463,7 +467,13 @@
         heading.id = 'gallery-group-' + index;
         heading.textContent = s.title;
         section.setAttribute('aria-labelledby', heading.id);
-        section.appendChild(heading);
+        heading.setAttribute('data-crosshair', '');
+        var strip = document.createElement('div');
+        strip.className = 'gallery-head';
+        strip.appendChild(heading);
+        strip.appendChild(document.querySelector('.work-head .cross').cloneNode(true));
+        section.appendChild(strip);
+        crosshair(strip);
       }
       layRows(section, first, first + s.count);
       wall.appendChild(section);

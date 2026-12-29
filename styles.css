@@ -175,7 +175,8 @@ button { font: inherit; }
 }
 .gallery-group { display: grid; gap: var(--gap); }
 .gallery-group + .gallery-group { margin-top: clamp(24px, 3vw, 44px); }
-.gallery-title { margin: 0; color: var(--accent-text); padding: 0 calc(var(--gutter) - var(--gap)) 6px; font-size: clamp(20px, 2vw, 30px); font-weight: 700; line-height: 1.08; letter-spacing: -.035em; }
+.gallery-head { position: relative; display: flex; margin-top: -10px; padding: 10px calc(var(--gutter) - var(--gap)) 10px; }
+.gallery-title { margin: 0; color: var(--accent-text); font-size: clamp(20px, 2vw, 30px); font-weight: 700; line-height: 1.08; letter-spacing: -.035em; }
 .gallery-row {
   display: flex;
   gap: var(--gap);
