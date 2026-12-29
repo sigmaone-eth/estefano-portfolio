@@ -173,6 +173,8 @@ button { font: inherit; }
   gap: var(--gap);
   margin-inline: calc(var(--gap) - var(--gutter));
 }
+/* The line and the space set the page heading apart from the first section. */
+.gallery:not(:empty) { margin-top: clamp(8px, 1vw, 16px); padding-top: clamp(28px, 3.4vw, 52px); border-top: 1px solid var(--line); }
 .gallery-group { display: grid; gap: var(--gap); }
 .gallery-group + .gallery-group { margin-top: clamp(24px, 3vw, 44px); }
 .gallery-head { position: relative; display: flex; margin-top: -10px; padding: 10px calc(var(--gutter) - var(--gap)) 10px; }
