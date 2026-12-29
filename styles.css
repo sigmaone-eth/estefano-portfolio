@@ -156,7 +156,6 @@ button { font: inherit; }
 .work-head { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 14px 0 12px; }
 .crosshair-on { cursor: none; }
 .work-head-title { display: flex; flex-direction: column; gap: 6px; }
-.work-head-title .mono-meta { font-size: 10px; }
 #work-title { margin: 0; font-weight: 700; font-size: clamp(31px, 5.85vw - 6.5pt, 98px); line-height: .9; letter-spacing: -.055em; }
 .work-head-side .cta-row { gap: 8px; }
 .work-head-side .pill { gap: 6px; min-height: 32px; padding: 0 13px; font-size: 13px; letter-spacing: .02em; }
@@ -176,7 +175,7 @@ button { font: inherit; }
 }
 .gallery-group { display: grid; gap: var(--gap); }
 .gallery-group + .gallery-group { margin-top: clamp(24px, 3vw, 44px); }
-.gallery-title { margin: 0; padding: 0 calc(var(--gutter) - var(--gap)) 4px; font-size: clamp(18px, 1.5vw, 24px); font-weight: 700; line-height: 1.1; letter-spacing: -.035em; }
+.gallery-title { margin: 0; color: var(--accent-text); padding: 0 calc(var(--gutter) - var(--gap)) 4px; font-size: clamp(18px, 1.5vw, 24px); font-weight: 700; line-height: 1.1; letter-spacing: -.035em; }
 .gallery-row {
   display: flex;
   gap: var(--gap);
