@@ -75,7 +75,10 @@
   (function cursorGrid() {
     var cv = document.querySelector('.grid-canvas');
     if (!cv) return;
-    var ctx = cv.getContext('2d'), size = 56, w = 0, h = 0, radius = size * 3.5;
+    // A small canvas that follows the cursor. Drawn on the CPU: at this size it is cheap, and it
+    // avoids the graphics driver compiling shaders (a visible hitch) on the first mouse move.
+    var ctx = cv.getContext('2d', { willReadFrequently: true }), size = 56, w = 0, radius = size * 3.5, box = radius * 2;
+    cv.width = cv.height = box;
     var portrait = document.querySelector('.face-panel'), gridTop = 0;
     var x = 0, y = 0, lastMove = 0, frame = 0;
     var workButtonRow = document.querySelector('.hero-copy .cta-row');
@@ -91,13 +94,19 @@
       }
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
-      ctx.clearRect(0, 0, w, h);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, box, box);
     }
     function draw() {
       frame = 0;
-      ctx.clearRect(0, 0, w, h);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, box, box);
       var age = performance.now() - lastMove;
       if (age >= 800) return;
+
+      var left = Math.round(x - radius), upper = Math.round(y - radius);
+      cv.style.transform = 'translate(' + left + 'px, ' + upper + 'px)';
+      ctx.translate(-left, -upper);
 
       // Keep the lines anchored to the page as the cursor reveals them.
       var top = gridTop - window.scrollY;
@@ -122,10 +131,9 @@
       frame = requestAnimationFrame(draw);
     }
     function resize() {
+      // Phones fire resize while scrolling as the address bar slides. Only a new width matters there.
+      if (!canHover && w === window.innerWidth) return;
       w = window.innerWidth;
-      h = window.innerHeight;
-      cv.width = w;
-      cv.height = h;
       var width = document.documentElement.clientWidth;
       document.querySelector('.work-head').style.setProperty('--grid-inset', (width % size || size) + 'px');
       alignGrid();
@@ -170,13 +178,14 @@
       });
       running = sparks.length > 0;
       if (running) requestAnimationFrame(frame);
+      else cv.hidden = true;
     }
-    size();
-    window.addEventListener('resize', size);
+    // A full-screen layer over the videos costs every frame, so it only exists while sparks fly.
+    cv.hidden = true;
     zone.addEventListener('pointerdown', function (e) {
       var now = performance.now();
       for (var i = 0; i < 8; i++) sparks.push({ x: e.clientX, y: e.clientY, a: i / 8 * Math.PI * 2, start: now });
-      if (!running) { running = true; requestAnimationFrame(frame); }
+      if (!running) { running = true; size(); cv.hidden = false; requestAnimationFrame(frame); }
     });
   })();
 
@@ -412,6 +421,21 @@
       });
       syncLoops(false);
     });
+    // Load clips and warm their decoders a screen ahead, once the hero has loaded.
+    // One at a time: starting several decoders in the same frame is a visible hitch.
+    var ahead = new IntersectionObserver(function (entries) {
+      var order = 0;
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        ahead.unobserve(entry.target);
+        setTimeout(loops.get(Number(entry.target.dataset.index)).prepare, order++ * 120);
+      });
+    }, { rootMargin: '100% 0px' });
+    function watchAhead() {
+      if (!reduce) cards.forEach(function (card) { if (card.dataset.index) ahead.observe(card); });
+    }
+    if (document.readyState === 'complete') setTimeout(watchAhead);
+    else window.addEventListener('load', watchAhead, { once: true });
     document.addEventListener('visibilitychange', function () {
       syncLoops(!document.hidden);
     });

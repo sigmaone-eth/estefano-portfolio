@@ -29,8 +29,9 @@ button { font: inherit; }
 
 .page { position: relative; isolation: isolate; overflow-x: clip; }
 .grid-canvas, .spark-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
-.grid-canvas { z-index: -1; }
+.grid-canvas { z-index: -1; right: auto; bottom: auto; width: 392px; height: 392px; }
 .spark-canvas { z-index: 60; }
+.spark-canvas[hidden] { display: none; }
 
 /* Shared type */
 .mono-meta { margin: 0; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
